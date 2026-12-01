@@ -16,13 +16,16 @@ public sealed class FhirCallTrace
     internal async Task<FhirCallRecord?> StartAsync(HttpClient client, HttpRequestMessage request, string sourceId, CancellationToken ct)
     {
         TotalCalls++;
-        if (calls.Count == MaxCalls) return null;
+        // An omitted call may introduce credentials already present in a retained next-page link.
+        // Keep learning request secrets after the display limit; suppress only stored call details.
         var headers = Headers(client.DefaultRequestHeaders, request.Headers, request.Content?.Headers);
+        var url = CleanUrl(request.RequestUri!.AbsoluteUri);
+        if (calls.Count == MaxCalls) return null;
         headers.TryAdd("Host", [request.RequestUri!.Authority]);
         var call = new FhirCallRecord
         {
             Number = TotalCalls, SourceId = sourceId, StartedAt = DateTimeOffset.UtcNow,
-            Request = new() { Method = request.Method.Method, Url = CleanUrl(request.RequestUri!.AbsoluteUri), Headers = headers }
+            Request = new() { Method = request.Method.Method, Url = url, Headers = headers }
         };
         if (request.Content is not null)
             Body(call.Request, await request.Content.ReadAsStringAsync(ct), false);

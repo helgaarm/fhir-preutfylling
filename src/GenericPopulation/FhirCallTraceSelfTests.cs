@@ -130,6 +130,37 @@ internal static class FhirCallTraceSelfTests
             Check(calls.EnumerateArray().Sum(c => c.GetProperty("response").GetProperty("body").GetString()!.Length) <= FhirCallTrace.MaxTotalCharacters, "total body budget");
             Check(View(new FhirCallTrace()).GetProperty("calls").GetArrayLength() == 0, "separate runs never share history");
         });
+        yield return ("Kallinspektør: utelatte kall maskerer nye hemmeligheter i tidligere svar", async () =>
+        {
+            const string pageSecret = "synthetic-omitted-page-secret", headerSecret = "synthetic-omitted-header-secret";
+            var trace = new FhirCallTrace();
+            var count = 0;
+            using var client = new HttpClient(new Handler((request, _) =>
+            {
+                count++;
+                if (count == FhirCallTrace.MaxCalls + 1)
+                    Check(request.RequestUri!.Query.Contains(pageSecret) && request.Headers.Authorization?.Parameter == headerSecret,
+                        "omitted call still sends its original credentials");
+                var body = count == FhirCallTrace.MaxCalls
+                    ? "{\"resourceType\":\"Bundle\",\"type\":\"searchset\",\"link\":[{\"relation\":\"next\",\"url\":\"http://127.0.0.1/fhir/Observation?access_token=" + pageSecret
+                        + "\"}],\"meta\":{\"tag\":[{\"code\":\"" + headerSecret + "\"}]}}"
+                    : Patient;
+                return SysTask.FromResult(Reply(body));
+            }));
+            for (var i = 0; i <= FhirCallTrace.MaxCalls; i++)
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, i == FhirCallTrace.MaxCalls
+                    ? "http://127.0.0.1/fhir/Observation?access_token=" + pageSecret : "http://127.0.0.1/fhir/Patient/test");
+                if (i == FhirCallTrace.MaxCalls) request.Headers.Authorization = new("Bearer", headerSecret);
+                await FhirHttpResponse.SendAsync(client, request, default, trace);
+            }
+            var view = View(trace);
+            Check(view.GetProperty("calls").GetArrayLength() == FhirCallTrace.MaxCalls && view.GetProperty("omittedCalls").GetInt32() == 1,
+                "detail cap still enforced");
+            Check(!view.ToString().Contains(pageSecret) && !view.ToString().Contains(headerSecret), "later credentials redacted from retained responses");
+            Check(view.GetProperty("calls")[FhirCallTrace.MaxCalls - 1].GetProperty("response").GetProperty("body").GetString()!.Contains("[MASKERT]"),
+                "retained next-page URL is visibly masked");
+        });
         yield return ("Kallinspektør: avbrutt strømming bevarer delvis respons og opprinnelig kansellering", async () =>
         {
             using var body = new StallingStream();

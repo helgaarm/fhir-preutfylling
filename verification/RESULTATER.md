@@ -14,12 +14,13 @@ maskeres og store kropper avkortes. Se [virkemåte og API](../docs/CALL_INSPECTO
 | Kontroll | Resultat |
 | --- | --- |
 | Release-bygg med `--warnaserror` og publisering | Bestått; 0 advarsler / 0 feil |
-| C#-selvtester | 112 av 112 bestått |
+| C#-selvtester | 113 av 113 bestått |
 | Generelle HTTP-regresjoner | 27 av 27 bestått |
 | DHG HTTP-regresjoner med lokal kilde | 90 av 90 bestått |
 | Registrerte kall sammenlignet med mottakerserver | Samme antall, rekkefølge, metoder, URL-er, søkeparametere og status |
 | GET, POST, paging, kildefeil, ugyldig JSON, nettverksfeil og avbrutt strømming | Bestått |
 | Maskering, ekko av hemmeligheter, størrelsesgrenser og isolasjon mellom kjøringer | Bestått |
+| Nye hemmeligheter i kall etter grensen på 64 lagrede kall | Maskeres også i tidligere, beholdte svar; regresjonen feilet før rettelsen |
 | Dialog med tastatur, mobil, feilvisning, sletting og QR-eksport | Bestått |
 | Foreldet svar etter pasientendring og HTML i kildedata | Ingen gamle kall-detaljer vises; kildeinnhold forblir tekst |
 | Eksisterende nettleserflyt, asynkron tilstand, pasientoppstart, manuell input og konfigurasjon | Bestått |
