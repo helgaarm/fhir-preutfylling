@@ -333,6 +333,7 @@ public static class SelfTests
         cases.AddRange(FhirSourceSelfTests.Cases());
         cases.AddRange(QuestionnaireFeaturesSelfTests.Cases());
         cases.AddRange(FhirTransportSelfTests.Cases());
+        cases.AddRange(FhirCallTraceSelfTests.Cases());
         cases.AddRange(RoutingSelfTests.Cases());
         cases.AddRange(QuestionnaireRoutingSelfTests.Cases());
         cases.AddRange(ConfigurationSelfTests.Cases());

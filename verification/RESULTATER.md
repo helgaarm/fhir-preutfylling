@@ -1,5 +1,29 @@
 # Verifisert leveranse
 
+## Kallinspektør i appen
+
+Kontrollert 2. desember 2026 med lokale syntetiske FHIR-kilder og Playwright
+med Microsoft Edge. Ingen eksterne FHIR-endepunkter ble kontaktet.
+
+**Registrer FHIR-kall** aktiverer registrering for én preutfylling.
+**Vis FHIR-kall** viser en dialog med forespørsler og svar, headere, kropper,
+status og tidsbruk. Kallene er knyttet til den aktuelle operasjonen, og
+detaljene fjernes ved endret input, ny kjøring eller omlasting. Hemmeligheter
+maskeres og store kropper avkortes. Se [virkemåte og API](../docs/CALL_INSPECTOR.md).
+
+| Kontroll | Resultat |
+| --- | --- |
+| Release-bygg med `--warnaserror` og publisering | Bestått; 0 advarsler / 0 feil |
+| C#-selvtester | 112 av 112 bestått |
+| Generelle HTTP-regresjoner | 27 av 27 bestått |
+| DHG HTTP-regresjoner med lokal kilde | 90 av 90 bestått |
+| Registrerte kall sammenlignet med mottakerserver | Samme antall, rekkefølge, metoder, URL-er, søkeparametere og status |
+| GET, POST, paging, kildefeil, ugyldig JSON, nettverksfeil og avbrutt strømming | Bestått |
+| Maskering, ekko av hemmeligheter, størrelsesgrenser og isolasjon mellom kjøringer | Bestått |
+| Dialog med tastatur, mobil, feilvisning, sletting og QR-eksport | Bestått |
+| Foreldet svar etter pasientendring og HTML i kildedata | Ingen gamle kall-detaljer vises; kildeinnhold forblir tekst |
+| Eksisterende nettleserflyt, asynkron tilstand, pasientoppstart, manuell input og konfigurasjon | Bestått |
+
 ## Samlet søk på flere observasjonskoder
 
 Kontrollert 1. desember 2026 med .NET SDK 9.0.321, lokale syntetiske FHIR-kilder

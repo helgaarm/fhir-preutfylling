@@ -14,16 +14,18 @@ public sealed class HttpFhirDataSource : IPatientFhirDataSource
     private readonly FhirSourceOptions options;
     private readonly Uri baseUri;
     private readonly IRequestAuthorizer authorizer;
+    private readonly FhirCallTrace? trace;
     // Brukes bare når denne instansen selv er sentral pasientkilde. Andre kilder får konteksten fra verten.
     private string? lookupIdentifier, lookupPatientId;
     public int RequestCount { get; private set; }
 
-    public HttpFhirDataSource(HttpClient client, FhirSourceOptions options, IRequestAuthorizer? authorizer = null)
+    public HttpFhirDataSource(HttpClient client, FhirSourceOptions options, IRequestAuthorizer? authorizer = null, FhirCallTrace? trace = null)
     {
         this.client = client;
         this.options = options;
         baseUri = options.Validate();
         this.authorizer = authorizer ?? new ConfiguredAuthorizer(options);
+        this.trace = trace;
     }
 
     /// <summary>Standard FHIR-transport for eksisterende programmatisk bruk.</summary>
@@ -149,7 +151,7 @@ public sealed class HttpFhirDataSource : IPatientFhirDataSource
         request.Headers.TryAddWithoutValidation("Prefer", "handling=strict");
         await authorizer.AuthorizeAsync(request, context, ct);
         RequestCount++;
-        return await FhirHttpResponse.SendAsync(client, request, ct);
+        return await FhirHttpResponse.SendAsync(client, request, ct, trace, options.Id);
     }
 }
 

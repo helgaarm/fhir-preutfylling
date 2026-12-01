@@ -1,0 +1,18 @@
+.inspect-option { display:flex; align-items:center; gap:8px; margin:14px 0 8px; font-size:13px; }
+.inspect-option input { width:18px; height:18px; margin:0; accent-color:#216c5b; }
+.call-dialog { width:min(1160px, calc(100vw - 32px)); max-height:calc(100dvh - 40px); box-sizing:border-box; border:1px solid #cedbd5; border-radius:16px; padding:24px; color:#213d34; background:#fff; }
+.call-dialog::backdrop { background:rgb(15 35 29 / 55%); }
+.call-dialog-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.call-dialog h2 { margin:0; font-size:22px; }
+.call-dialog > p { line-height:1.6; font-size:14px; }
+.call-entry { border:1px solid #cedbd5; border-radius:8px; margin:12px 0; padding:14px; }
+.call-entry > summary { cursor:pointer; font-weight:600; overflow-wrap:anywhere; line-height:1.7; }
+.call-meta { color:#50665d; font-size:13px; }
+.call-url { overflow-wrap:anywhere; font-family:monospace; font-size:13px; }
+.call-messages { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+.call-message { min-width:0; }
+.call-message h4 { margin:14px 0; }
+.call-message h5 { margin:12px 0 6px; font-size:13px; }
+.call-message pre { white-space:pre-wrap; overflow-wrap:anywhere; overflow:auto; max-height:380px; padding:12px; margin:0; border:1px solid #dde5e0; border-radius:6px; background:#f7faf8; font-size:12px; line-height:1.6; color:#213d34; }
+.call-warning { color:#8a381b; font-size:13px; }
+@media(max-width:700px) { .call-messages { grid-template-columns:minmax(0,1fr); } .call-dialog { padding:16px; } }

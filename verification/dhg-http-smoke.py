@@ -144,6 +144,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--app-dir', type=Path, default=ROOT / 'publish')
     parser.add_argument('--browser', action='store_true', help='Also run browser-smoke.py; requires Playwright and a browser.')
+    parser.add_argument('--browser-inspector', action='store_true', help='Run only the request-inspector browser suite after HTTP checks.')
     args = parser.parse_args()
     app_dir = args.app_dir.resolve()
     if not (app_dir / 'GenericPopulation.dll').exists():
@@ -257,6 +258,40 @@ def main():
                 'DHG form requests all needed Observation codes in one POST')
             check(items['ultrasoundDueDate']['answer'], 'Combined code filter retains the SNOMED due-date observation')
             check(all(method == 'POST' and '?' not in path for method, path, _ in DhgMock.calls), 'No NIN in outbound URLs, no GET searches')
+            before_inspect = len(DhgMock.calls)
+            status, inspected, headers = call('/api/populate/inspect', body)
+            calls = inspected['trace']['calls']
+            check(status == 200 and inspected['result']['resourceType'] == 'Parameters'
+                  and inspected['trace']['totalCalls'] == 4 and len(calls) == 4
+                  and len(DhgMock.calls) - before_inspect == 4 and headers['Cache-Control'] == 'no-store',
+                  'Opt-in inspector captures exactly the four real calls without extra source requests')
+            check([c['request']['url'].split('/fhir/')[-1] for c in calls] ==
+                  [path.split('/fhir/')[-1] for _, path, _ in DhgMock.calls[before_inspect:]]
+                  and all(c['request']['method'] == 'POST' and c['response']['status'] == 200 for c in calls),
+                  'Inspector order, URLs, methods and status agree with the receiving server')
+            obs_call = next(c for c in calls if c['request']['url'].endswith('/Observation/_search'))
+            check(urllib.parse.parse_qs(obs_call['request']['body']) == DhgMock.calls[before_inspect + 1][2]
+                  and obs_call['request']['headers']['Content-Type'] == ['application/x-www-form-urlencoded']
+                  and obs_call['response']['headers']['Content-Type'] == ['application/fhir+json']
+                  and json.loads(obs_call['response']['body'])['resourceType'] == 'Bundle',
+                  'Inspector includes the combined code form, request/response headers and FHIR response body')
+            DhgMock.mode = 'unavailable'
+            status, failed, _ = call('/api/populate/inspect', body)
+            check(status == 502 and failed['result']['resourceType'] == 'OperationOutcome'
+                  and failed['trace']['totalCalls'] == 2 and failed['trace']['calls'][-1]['response']['status'] == 503
+                  and 'must-not-leak' in failed['trace']['calls'][-1]['response']['body']
+                  and 'must-not-leak' not in json.dumps(failed['result']),
+                  'Opt-in error details survive a failed population; normal OperationOutcome remains sanitized')
+            DhgMock.mode = 'normal'
+            status, rejected, _ = call('/api/populate/inspect', {**body, 'patientIdentifier': '12345'})
+            check(status == 422 and rejected['trace']['totalCalls'] == 0 and not rejected['trace']['calls'],
+                  'Validation failure has an empty trace, never the previous run')
+            before_inspect = len(DhgMock.calls)
+            check(call('/api/populate/inspect', body, headers={'Origin': 'https://untrusted.example'})[0] == 403
+                  and len(DhgMock.calls) == before_inspect, 'Inspector retains the same-origin access boundary')
+            status, normal, _ = call('/api/populate', body)
+            check(status == 200 and normal['resourceType'] == 'Parameters' and 'trace' not in normal,
+                  'Normal population API remains FHIR without inspection payloads')
             # Equivalent forms: three separate Observation searches versus one shared Bundle.
             codes = 'http://loinc.org|18185-9,http://loinc.org|85354-9,http://loinc.org|29463-7'
             compared = []
@@ -405,11 +440,13 @@ def main():
             # Tilbakestill før eksisterende GUI-regresjoner. Kopien fjernes når prosessen har stoppet.
             check(call('/api/configuration', {'revision': saved['revision'], 'configuration': original['configuration']})[0] == 200,
                   'Previous settings can be restored explicitly')
-            if args.browser:
+            if args.browser or args.browser_inspector:
                 DhgMock.mode = 'normal'
                 browser_env = dict(env, FHIR_TEST_BASE_URL=base, FHIR_TEST_DHG_MOCK='true')
-                for script in ('browser-smoke.py', 'browser-state-tests.py', 'browser-patient-startup-tests.py',
-                               'browser-manual-input-tests.py', 'browser-configuration-tests.py'):
+                scripts = ('browser-call-inspector-tests.py',) if args.browser_inspector else (
+                    'browser-smoke.py', 'browser-state-tests.py', 'browser-patient-startup-tests.py',
+                    'browser-manual-input-tests.py', 'browser-configuration-tests.py', 'browser-call-inspector-tests.py')
+                for script in scripts:
                     subprocess.run([sys.executable, '-X', 'utf8', str(ROOT / 'verification' / script)],
                                    cwd=ROOT, env=browser_env, check=True, timeout=120)
         finally:

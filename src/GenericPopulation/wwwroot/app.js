@@ -28,6 +28,7 @@ function message(text, error = false) {
 function invalidate() {
   inputRevision++;
   qr = envelope = null;
+  window.FhirCallInspector.clear();
   $('output-result').hidden = true;
   $('output-empty').hidden = busy;
   message('');
@@ -40,7 +41,7 @@ function setBusy(value, activity = 'populate') {
   $('source').disabled ||= profileLocked;
   $('populate').disabled ||= !!profileError;
   // Lokal input krever ingen konfigurasjon eller kontakt med en FHIR-kilde.
-  for (const id of ['format', 'questionnaire', 'upload', 'file', 'patient']) $(id).disabled = value;
+  for (const id of ['format', 'questionnaire', 'upload', 'file', 'patient', 'inspect-calls']) $(id).disabled = value;
   const activityLabel = activity === 'questionnaire' ? 'Leser skjema …' : 'Preutfyller …';
   $('run-label').textContent = value ? activityLabel : 'Hent data og preutfyll';
   $('output-loading').querySelector('h3').textContent = activity === 'populate' ? 'Henter data fra FHIR …' : activityLabel;
@@ -235,15 +236,18 @@ async function populate() {
   try {
     // Send identifikatoren i JSON-kroppen, aldri i URL-en. Kildeadresse og token velges av serveren.
     // Nettleserfristen er litt lengre enn serverens 60 sekunder, så serverens feilsvar kan rekke frem.
-    const response = await fetch('/api/populate', {
+    const inspecting = $('inspect-calls').checked;
+    const response = await fetch(inspecting ? '/api/populate/inspect' : '/api/populate', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ questionnaire, profileId: $('source').value, configurationRevision: config.revision,
         [usesIdentifier() ? 'patientIdentifier' : 'patientId']: patientKey() }),
       signal: AbortSignal.timeout(65000)
     });
-    const data = await response.json();
+    const payload = await response.json();
     // Et sent svar eller en sen feil fra tidligere input skal aldri bli et aktuelt resultat.
     if (revision !== inputRevision) return;
+    if (inspecting) window.FhirCallInspector.set(payload.trace);
+    const data = inspecting && payload.result ? payload.result : payload;
     if (!response.ok) {
       const details = (data.issue || []).map(i => i.details?.text || i.diagnostics).filter(Boolean).join('\n');
       throw new Error(details || `Preutfylling feilet (HTTP ${response.status}).`);
