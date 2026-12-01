@@ -30,6 +30,22 @@ Start webappen fra en vanlig terminal med nettverkstilgang når eksterne FHIR-ki
 
 ## Prøv hele flyten
 
+### Se FHIR-kallene
+
+Kryss av **Registrer FHIR-kall** før preutfylling. Etter kjøringen åpner
+**Vis FHIR-kall** en dialog med hvert utgående kall: kilde, metode, URL,
+forespørselsheadere og kropp, responsheadere og kropp, HTTP-status og tidsbruk.
+Dialogen er også tilgjengelig når en kilde feiler. Neste sider vises som egne
+kall, slik at du kan kontrollere antall Observation-søk.
+
+Detaljene finnes bare i minnet for denne kjøringen og fjernes ved endret input,
+ny kjøring, omlasting eller **Fjern kall-detaljer**. Authorization, cookies og
+kjente tilgangshemmeligheter maskeres; testpersonens data er synlige i innholdet.
+Store kropper avkortes med tydelig merking. QR-nedlastingene inneholder ikke
+kall-detaljer. [API, grenser og virkemåte](docs/CALL_INSPECTOR.md).
+
+### Preutfyll et skjema
+
 Nettleseren laster svangerskapseksemplet som standard. Du kan bytte til personopplysninger, lime inn en egen Q eller laste opp en `.json`-fil. **Egen Q må følge støtteprofilen nedenfor**, inkludert uttrykk som beskriver databehovet; motoren utleder ikke datakoblinger fra spørsmålets tekst.
 
 Velg **Eget skjema** for å arbeide med egen JSON, eller trykk **Last opp JSON** direkte. Opplasting og redigering virker også mens serverkonfigurasjonen lastes eller hvis lastingen feiler; preutfylling krever at konfigurasjonen er tilgjengelig. Et eget skjema beholdes ved profilbytte.

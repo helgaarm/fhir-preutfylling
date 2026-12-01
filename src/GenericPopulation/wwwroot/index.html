@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>FHIR Studio · Preutfylling</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/app.css"><script src="/endpoint-status.js" defer></script><script src="/app.js" defer></script>
+  <link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/call-inspector.css"><script src="/endpoint-status.js" defer></script><script src="/call-inspector.js" defer></script><script src="/app.js" defer></script>
 </head>
 <!-- Statisk struktur for testappen. app.js binder hendelser via id og fyller data med textContent.
      CSS styrer utseendet; hidden og ARIA-attributter styres av app.js ved tilstands- og fanebytte.
@@ -28,7 +28,7 @@
       <div class="editor-toolbar"><div class="example-picker"><label for="example">Eksempel</label><select id="example" disabled><option value="pregnancy">Svangerskapsopplysninger</option><option value="pregnancy-multi">Svangerskap &#183; flere kilder</option><option value="general">Personopplysninger</option><option value="dhg">DHG – svangerskap og kontakter</option><option value="routed-v1">Skjemastyrte kilder · versjon 1</option><option value="routed-v2">Skjemastyrte kilder · versjon 2</option><option value="custom">Eget skjema</option></select></div><button id="format" class="text-button" title="Formater JSON">{ } Formater</button></div>
       <label class="sr-only" for="questionnaire">Questionnaire som FHIR R4 JSON</label><textarea id="questionnaire" spellcheck="false" autocomplete="off" aria-describedby="editor-help" placeholder="Lim inn Questionnaire JSON …"></textarea>
       <div class="editor-meta"><span id="q-info">Laster eksempelskjema …</span><span>FHIR R4 · JSON</span></div>
-      <div class="run-area"><p id="editor-help">Q beholdes uendret. Svarene legges i en ny QR.</p><button id="populate" class="primary-button" disabled><span id="run-icon">↗</span><span id="run-label">Hent data og preutfyll</span></button><span class="shortcut">Ctrl / ⌘ + Enter</span></div>
+      <div class="run-area"><p id="editor-help">Q beholdes uendret. Svarene legges i en ny QR.</p><button id="populate" class="primary-button" disabled><span id="run-icon">↗</span><span id="run-label">Hent data og preutfyll</span></button><span class="shortcut">Ctrl / ⌘ + Enter</span><label class="inspect-option"><input id="inspect-calls" type="checkbox" aria-describedby="inspect-help">Registrer FHIR-kall</label><p id="inspect-help">Vis headere og innhold for denne kjøringen. Tilgangshemmeligheter maskeres.</p><button id="calls-open" class="secondary-button" disabled aria-haspopup="dialog">Vis FHIR-kall</button></div>
     </section>
     <section class="card output-card" aria-labelledby="output-title"><div class="panel-heading"><div class="section-label"><span class="step">03</span><h2 id="output-title">QuestionnaireResponse</h2><span class="tag output-tag">OUTPUT</span></div></div>
       <div id="output-empty" class="empty-state"><div class="empty-icon">QR<span>✦</span></div><h3>Svaret begynner med skjemaet ditt</h3><p>Velg et eksempel eller last opp et Questionnaire.<br>Preutfyll for å se verdier fra FHIR-kildene her.</p><div class="empty-detail"><span>Typede svar</span><span>Bevarte enheter</span><span>Synlige merknader</span></div></div>
@@ -44,4 +44,10 @@
   <div id="message" class="message" role="status" aria-live="polite" hidden></div>
   <footer><span><span class="footer-dot"></span> FHIR R4 · SDC-uttrykk · .NET 9</span><p><a href="/licenses">Lisenser</a> · Preutfylte verdier er forslag til kontroll. Manglende data blir stående ubesvart.</p></footer>
 </main>
+<dialog id="call-dialog" class="call-dialog" aria-labelledby="call-title" aria-describedby="call-help">
+  <div class="call-dialog-heading"><h2 id="call-title">FHIR-kall</h2><button id="calls-close" class="secondary-button" autofocus>Lukk</button></div>
+  <p id="call-help">Forespørsler og svar fra siste preutfylling. Kan inneholde testpersonens data. Tilgangsheadere maskeres. Detaljene finnes bare i sidens minne og fjernes ved ny kjøring, endret input eller omlasting. Store kropper avkortes.</p>
+  <p id="call-summary" role="status"></p><div id="call-list"></div>
+  <button id="calls-clear" class="secondary-button">Fjern kall-detaljer</button>
+</dialog>
 </body></html>

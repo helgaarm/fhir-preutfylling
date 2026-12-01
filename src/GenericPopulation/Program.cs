@@ -177,6 +177,7 @@ app.MapGet("/demo/vitals/Observation", async (HttpRequest request, CancellationT
 });
 // Samme behandling med to svarformater: Parameters med QR + merknader, eller bare QR.
 app.MapPost("/api/populate", (Func<HttpContext, Task<IResult>>)(context => Populate(context, false)));
+app.MapPost("/api/populate/inspect", (Func<HttpContext, Task<IResult>>)(context => Populate(context, false, inspect: true)));
 app.MapPost("/api/questionnaire-response", (Func<HttpContext, Task<IResult>>)(context => Populate(context, true)));
 
 static IResult DemoMetadata() => Results.Json(new
@@ -186,14 +187,17 @@ static IResult DemoMetadata() => Results.Json(new
     implementation = new { description = "Lokal syntetisk FHIR-kilde for preutfyllingsdemoen." }
 }, contentType: "application/fhir+json");
 
-async Task<IResult> Populate(HttpContext httpContext, bool responseOnly)
+async Task<IResult> Populate(HttpContext httpContext, bool responseOnly, bool inspect = false)
 {
+    var trace = inspect ? new FhirCallTrace() : null;
+    if (trace is not null) httpContext.Items[typeof(FhirCallTrace)] = trace;
+    IResult Reply(Resource resource, int status = 200) => FhirForContext(httpContext, resource, status);
     // Stabilt oppsett gjennom hele operasjonen, også hvis en annen fane lagrer konfigurasjon.
     var snapshot = configurationStore.Current;
     var sources = snapshot.Configuration.Sources;
     // Én frist for hele innhentingen, koblet til at nettleseren kan avbryte forespørselen.
     if (!httpContext.Request.HasJsonContentType())
-        return Fhir(Outcome("content-type", "Send JSON med Content-Type: application/json."), 415);
+        return Reply(Outcome("content-type", "Send JSON med Content-Type: application/json."), 415);
     using var deadline = CancellationTokenSource.CreateLinkedTokenSource(httpContext.RequestAborted);
     deadline.CancelAfter(TimeSpan.FromSeconds(60));
     var ct = deadline.Token;
@@ -201,16 +205,16 @@ async Task<IResult> Populate(HttpContext httpContext, bool responseOnly)
     var root = document.RootElement;
     if (root.ValueKind != JsonValueKind.Object ||
         !root.TryGetProperty("questionnaire", out var qJson) || qJson.ValueKind != JsonValueKind.Object)
-        return Fhir(Outcome("input", "Input må ha questionnaire (Q-objekt) og pasientvalg."), 400);
+        return Reply(Outcome("input", "Input må ha questionnaire (Q-objekt) og pasientvalg."), 400);
     // Valider innpakningen før oppslag. Registrerte skjemaer trenger ikke profilvalg i input.
     if (root.EnumerateObject().GroupBy(p => p.Name).Any(g => g.Count() != 1) ||
         root.EnumerateObject().Any(p => p.Name is not ("questionnaire" or "profileId" or "sourceId" or "patientId" or "patientIdentifier" or "configurationRevision")) ||
         root.TryGetProperty("profileId", out _) && root.TryGetProperty("sourceId", out _))
-        return Fhir(Outcome("input", "Send questionnaire, pasientvalg og eventuelt ett profilvalg. Ukjente og dupliserte felt er ikke tillatt."), 400);
+        return Reply(Outcome("input", "Send questionnaire, pasientvalg og eventuelt ett profilvalg. Ukjente og dupliserte felt er ikke tillatt."), 400);
     if (root.TryGetProperty("configurationRevision", out var revision))
     {
         if (revision.ValueKind != JsonValueKind.String)
-            return Fhir(Outcome("input", "configurationRevision må være tekst."), 400);
+            return Reply(Outcome("input", "configurationRevision må være tekst."), 400);
         if (revision.GetString() != snapshot.Revision)
             throw new PopulationException("configuration-conflict", "Konfigurasjonen er endret. Last siden på nytt for å bruke gjeldende endepunkter.");
     }
@@ -219,7 +223,7 @@ async Task<IResult> Populate(HttpContext httpContext, bool responseOnly)
     if (root.TryGetProperty(selector, out var selection))
     {
         if (selection.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(selection.GetString()))
-            return Fhir(Outcome("input", "Profilvalg må være en ikke-tom tekstverdi."), 400);
+            return Reply(Outcome("input", "Profilvalg må være en ikke-tom tekstverdi."), 400);
         requestedProfileId = selection.GetString();
         if (selector == "sourceId" && !sources.Any(s => s.ExposeAsProfile && s.Id == requestedProfileId))
             throw new PopulationException("source-id", "Velg en konfigurert enkeltkilde eller bruk profileId.");
@@ -234,12 +238,12 @@ async Task<IResult> Populate(HttpContext httpContext, bool responseOnly)
     var patientField = sourceOptions.PatientLookup.Interaction == "search" ? "patientIdentifier" : "patientId";
     if (!root.TryGetProperty(patientField, out var patientValue) || patientValue.ValueKind != JsonValueKind.String ||
         root.EnumerateObject().Any(p => p.Name != "questionnaire" && p.Name != "configurationRevision" && p.Name != selector && p.Name != patientField))
-        return Fhir(Outcome("input", "Pasientvalget må være " + patientField + " som tekst. Ikke kombiner pasientfeltene."), 400);
+        return Reply(Outcome("input", "Pasientvalget må være " + patientField + " som tekst. Ikke kombiner pasientfeltene."), 400);
     var patientKey = patientValue.GetString()!;
     sourceOptions.ValidatePatientKey(patientKey);
     // Bare klienter i valgt profil opprettes. Én sentral Patient leses; øvrige kilder deler konteksten.
     var clients = profile.SourceIds().ToDictionary(id => id,
-        id => new HttpFhirDataSource(http, sources.Single(s => s.Id == id)), StringComparer.Ordinal);
+        id => new HttpFhirDataSource(http, sources.Single(s => s.Id == id), trace: trace), StringComparer.Ordinal);
     var router = new RoutingFhirDataSource(profile, clients.ToDictionary(p => p.Key, p => (IFhirDataSource)p.Value));
     // Utviklermodus tillater testpasienter. En klinisk vert må autentisere brukeren og avgjøre
     // tilgang før innhenting og før den oppretter PopulationContext med PrepopulationAllowed=true.
@@ -249,8 +253,8 @@ async Task<IResult> Populate(HttpContext httpContext, bool responseOnly)
     var result = await new PopulationEngine(router).CreateAsync(q, populationContext, ct);
     httpContext.Response.Headers["X-Fhir-Requests"] = clients.Values.Sum(s => s.RequestCount).ToString();
     httpContext.Response.Headers["X-Population-Profile"] = profile.Id;
-    if (responseOnly) return Fhir(result.Response);
-    return Fhir(new Parameters
+    if (responseOnly) return Reply(result.Response);
+    return Reply(new Parameters
     {
         Parameter = [
             new Parameters.ParameterComponent { Name = "response", Resource = result.Response },
@@ -305,6 +309,16 @@ static string LicenseText()
     return string.Join("\n\n", files.Select(file => Path.GetFileName(file) + "\n\n" + File.ReadAllText(file)));
 }
 static IResult Fhir(Resource resource, int status = 200) => Results.Text(Json(resource), "application/fhir+json", statusCode: status);
+// Inspection uses a separate JSON envelope; the normal FHIR API and QR exports stay unchanged.
+static IResult FhirForContext(HttpContext context, Resource resource, int status = 200)
+{
+    if (context.Items.TryGetValue(typeof(FhirCallTrace), out var value) && value is FhirCallTrace trace)
+    {
+        context.Response.Headers["X-Fhir-Requests"] = trace.TotalCalls.ToString();
+        return Results.Json(new { result = JsonSerializer.Deserialize<JsonElement>(Json(resource)), trace = trace.Snapshot() }, statusCode: status);
+    }
+    return Fhir(resource, status);
+}
 static OperationOutcome Outcome(string code, string message) => new()
 {
     Issue = [new OperationOutcome.IssueComponent
@@ -317,7 +331,5 @@ static OperationOutcome Outcome(string code, string message) => new()
 static async SysTask Error(HttpContext context, int status, string code, string message)
 {
     if (context.Response.HasStarted || context.RequestAborted.IsCancellationRequested) return;
-    context.Response.StatusCode = status;
-    context.Response.ContentType = "application/fhir+json";
-    await context.Response.WriteAsync(Json(Outcome(code, message)));
+    await FhirForContext(context, Outcome(code, message), status).ExecuteAsync(context);
 }
