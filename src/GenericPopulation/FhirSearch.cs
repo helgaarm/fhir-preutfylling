@@ -19,6 +19,22 @@ public sealed record FhirSearch(string ResourceType, IReadOnlyList<KeyValuePair<
         Enum.IsDefined(type) && type.ToString() == value;
     public static bool IsParameterName(string value) => Regex.IsMatch(value, @"\A[A-Za-z_][A-Za-z0-9_.:-]*\z");
 
+    // Del bare på FHIR-separatorer som ikke er escaped. Behold escaping til verdien brukes.
+    internal static string[] SplitValues(string value, char separator)
+    {
+        var parts = new List<string>();
+        var start = 0;
+        for (var i = 0; i < value.Length; i++)
+        {
+            if (value[i] == '\\') { i++; continue; }
+            if (value[i] != separator) continue;
+            parts.Add(value[start..i]);
+            start = i + 1;
+        }
+        parts.Add(value[start..]);
+        return parts.ToArray();
+    }
+
     public static FhirSearch FromTemplate(string template, PopulationContext context)
     {
         if (!IsLogicalId(context.Patient.Id))

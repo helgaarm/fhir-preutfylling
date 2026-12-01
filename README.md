@@ -41,10 +41,9 @@ Skriv testpersonens **Patient-ID** eller **fødselsnummer / identifikator** dire
 Den lokale FHIR-kilden eksponerer:
 
 - `GET /demo/fhir/Patient/demo-patient`
-- `GET /demo/fhir/Observation?patient=demo-patient&code=http%3A%2F%2Floinc.org%7C18185-9`
-- `GET /demo/fhir/Observation?patient=demo-patient&code=http%3A%2F%2Floinc.org%7C85354-9`
+- `GET /demo/fhir/Observation?patient=demo-patient&code=http%3A%2F%2Floinc.org%7C18185-9%2Chttp%3A%2F%2Floinc.org%7C85354-9`
 
-Webflyten gjør faktiske HTTP-kall også mot demoen. Svangerskapseksemplet gir **3 kall**: Patient og to Observation-søk. Det gir fødselsdato, svangerskapsalder **210 dager på måledatoen**, blodtrykk **128/76 mmHg** og måletid. Kommentarfeltet blir ubesvart. Personopplysninger gir ett Patient-kall, to fornavn, etternavn, fødselsdato og et eksplisitt `false`.
+Webflyten gjør faktiske HTTP-kall også mot demoen. Svangerskapseksemplet (versjon 1.1.0) gir **2 kall**: Patient og ett Observation-søk med kommaseparerte koder (OR). Én felles `obsBundle` filtreres per kodingssystem og kode før nyeste måling velges. Det gir fødselsdato, svangerskapsalder **210 dager på måledatoen**, blodtrykk **128/76 mmHg** og måletid. Kommentarfeltet blir ubesvart. Personopplysninger gir ett Patient-kall, to fornavn, etternavn, fødselsdato og et eksplisitt `false`.
 
 QR har versjonert `questionnaire`, `subject`, ny `id`, `authored`, korrekt `item`/`answer.value[x]` og status **in-progress**. Preutfylling er et forslag som skal kontrolleres, og gjør ikke besvarelsen automatisk `completed`. Nettleseren viser resultatet uten å lagre det; den er ikke en full skjemautfyller.
 
@@ -54,7 +53,7 @@ QR har versjonert `questionnaire`, `subject`, ny `id`, `authored`, korrekt `item
 
 GUI-endringer lagres i `.local/fhir-configuration.json` under appens innholdsmappe, utenfor Git og publiserte bygg. Filen overstyrer hele `Fhir`-delen fra appsettings og miljøvariabler ved neste oppstart. Appsettings endres ikke. Se [lagring, tilbakestilling og konfigurasjons-API](docs/FHIR_CONFIGURATION.md#rediger-konfigurasjonen-i-appen).
 
-Velg **Lokal demo · flere endepunkter** for å prøve én sentral pasientkilde og to kliniske endepunkter i samme populering. `Fhir:PopulationProfiles` ruter etter ressurstype, kode, etterspurt profil eller en bestemt søkevariabel. Se [konfigurasjonsveiledningen](docs/FHIR_CONFIGURATION.md) for fullstendige eksempler og [kjørbar fler-kildeforespørsel](examples/populate-request-multi-source.json).
+Velg **Lokal demo · flere endepunkter** for å prøve én sentral pasientkilde og to kliniske endepunkter i samme populering. Profilen foreslår **Svangerskap · flere kilder**, som beholder separate søk og gir tre HTTP-kall. `Fhir:PopulationProfiles` ruter etter ressurstype, kode, etterspurt profil eller en bestemt søkevariabel. Et samlet kodesøk krever at alle kodene rutes til samme kilde; ellers avvises det. Se [konfigurasjonsveiledningen](docs/FHIR_CONFIGURATION.md) for fullstendige eksempler og [kjørbar fler-kildeforespørsel](examples/populate-request-multi-source.json).
 
 Endepunkter kan også styres **per Questionnaire-URL og eksakt versjon** gjennom `Fhir:QuestionnaireBindings`. Velg **Skjemastyrte kilder · versjon 1/2** i eksempelvelgeren for å prøve dette. Profilen velges automatisk og kan ikke overstyres for registrerte skjemaversjoner. Sett `Fhir:RequireQuestionnaireBinding` til `true` dersom alle skjemaer skal kreve en slik kobling.
 

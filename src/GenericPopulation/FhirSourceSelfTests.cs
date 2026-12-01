@@ -80,6 +80,30 @@ internal static class FhirSourceSelfTests
             Check(form["subject.identifier"] == "00000000001" && form["code"] == code && form["date"] == "ge2026-09-01", "form roundtrip");
             Check(!form.ContainsKey("patient"), "logical ID not sent as search identity");
         }),
+        ("FHIR-kilde: flere kodealternativer sendes samlet med GET og POST", async () =>
+        {
+            const string codes = "http://loinc.org|18185-9,http://loinc.org|85354-9,http://loinc.org|29463-7";
+            foreach (var method in new[] { "GET", "POST" })
+            {
+                using var handler = new Handler(Reply(BundleOf(Patient())), Reply(BundleOf()));
+                using var http = new HttpClient(handler);
+                var options = Options(); options.SearchMethod = method;
+                options.Capabilities.Resources["Observation"] = new()
+                {
+                    TokenParameters = ["code"], MaxOccurrences = new() { ["code"] = 1 },
+                    TokenSystems = new() { ["category"] = "urn:test:category" }
+                };
+                var source = new HttpFhirDataSource(http, options);
+                var patient = await source.ReadPatientAsync(TestIdentifier, default);
+                await source.SearchAsync(Search(patient, "&code=" + Uri.EscapeDataString(codes) +
+                    "&category=urn:test:category|survey,vital-signs"), new(patient, true), default);
+                Check(handler.Requests.Count == 2, "one patient lookup and one combined search");
+                var request = handler.Requests[1];
+                var parameters = QueryHelpers.ParseQuery(method == "POST" ? request.Body : request.Uri.Query);
+                Check(parameters["code"].Count == 1 && parameters["code"] == codes, "OR list preserved as one parameter");
+                Check(parameters["subject.identifier"] == TestIdentifier, "patient binding retained");
+            }
+        }),
         ("FHIR-kilde: identifikatorformat kontrolleres før nettverkskall", async () =>
         {
             using var handler = new Handler();
@@ -181,13 +205,16 @@ internal static class FhirSourceSelfTests
             options.Capabilities.Resources["Observation"] = new()
             {
                 SearchParameters = ["subject.identifier", "code", "category", "date"],
-                MaxOccurrences = new() { ["date"] = 1 },
+                MaxOccurrences = new() { ["date"] = 1, ["code"] = 1 },
                 TokenParameters = ["code"], DateParameters = ["date"],
                 TokenSystems = new() { ["category"] = "urn:test:category" }
             };
             var source = new HttpFhirDataSource(http, options);
             var patient = await source.ReadPatientAsync(TestIdentifier, default);
-            foreach (var suffix in new[] { "&date=ge2026-01-01&date=le2026-12-31", "&date=2026-02-30", "&date=sa2026-09-01", "&code=measurement", "&code=a|b|c", "&category=urn:wrong|survey", "&unsupported=value" })
+            foreach (var suffix in new[] { "&date=ge2026-01-01&date=le2026-12-31", "&date=2026-02-30", "&date=sa2026-09-01", "&code=measurement", "&code=a|b|c", "&category=urn:wrong|survey", "&unsupported=value",
+                "&code=a|b,", "&code=,a|b", "&code=a|b,,c|d", "&code=a|b,missing-system", "&code=a|b,|c", "&code=a|b,c|",
+                "&code=a|b,c|d|e", "&code=a|b&code=c|d", "&category=urn:test:category|survey,urn:wrong|vital-signs",
+                "&category=survey,urn:wrong|vital-signs", "&category=urn:test:category|survey," })
                 await Error("query-policy", () => source.SearchAsync(Search(patient, suffix), new(patient, true), default));
             await Error("query-policy", () => source.SearchAsync(Search(patient, resource: "Procedure"), new(patient, true), default));
             // Forged objects must not bypass the query parser or become arbitrary routes.

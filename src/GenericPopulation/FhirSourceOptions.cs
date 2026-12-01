@@ -35,7 +35,7 @@ public sealed class FhirSourceOptions
             PatientBinding.ValueFrom is not ("patientId" or "inputIdentifier" or "patientIdentifier") ||
             (PatientBinding.ValueFrom == "patientIdentifier" && string.IsNullOrWhiteSpace(PatientBinding.IdentifierSystem)) ||
             Capabilities.Paging is not ("follow" or "none") || Capabilities.MaxFormBytes is < 1 or > 65536 ||
-            DefaultExample is not ("pregnancy" or "general" or "dhg"))
+            DefaultExample is not ("pregnancy" or "pregnancy-multi" or "general" or "dhg"))
             throw new PopulationException("configuration", "Ugyldig transport-, pasient- eller kapabilitetskonfigurasjon.");
         if (PatientIdentifierPattern is { } pattern)
         {
@@ -138,9 +138,14 @@ public sealed class ResourceSearchPolicy
                 throw new PopulationException("query-policy", "Søket overskrider endepunktets konfigurerte parameterstøtte.");
             foreach (var (_, value) in group)
             {
-                if (TokenParameters.Contains(group.Key) && !IsToken(value) ||
-                    TokenSystems.TryGetValue(group.Key, out var system) && value.Contains('|') && (!IsToken(value) || !value.StartsWith(system + "|", StringComparison.Ordinal)))
-                    throw new PopulationException("query-policy", "Søkefilteret krever et gyldig system|code-token for dette endepunktet.");
+                foreach (var alternative in FhirSearch.SplitValues(value, ','))
+                {
+                    if (TokenParameters.Contains(group.Key) && !IsToken(alternative) ||
+                        TokenSystems.TryGetValue(group.Key, out var system) &&
+                        (string.IsNullOrWhiteSpace(alternative) || alternative.Contains('|') &&
+                            (!IsToken(alternative) || !alternative.StartsWith(system + "|", StringComparison.Ordinal))))
+                        throw new PopulationException("query-policy", "Søkefilteret krever gyldige system|code-verdier for dette endepunktet.");
+                }
                 if (DateParameters.Contains(group.Key))
                 {
                     var match = Regex.Match(value, @"\A(?:eq|ne|gt|lt|ge|le)?([0-9]{4}-[0-9]{2}-[0-9]{2})\z");
@@ -150,7 +155,7 @@ public sealed class ResourceSearchPolicy
             }
         }
     }
-    private static bool IsToken(string value) => value.Split('|') is [var system, var code] &&
+    private static bool IsToken(string value) => FhirSearch.SplitValues(value, '|') is [var system, var code] &&
         !string.IsNullOrWhiteSpace(system) && !string.IsNullOrWhiteSpace(code);
 }
 

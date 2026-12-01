@@ -86,7 +86,7 @@ Konfigurer `Fhir:PopulationProfiles` ved siden av `Fhir:Sources` i [appsettings.
   "Name": "Lokal demo · flere endepunkter",
   "PatientSource": "demo",
   "DefaultSource": "demo",
-  "DefaultExample": "pregnancy",
+  "DefaultExample": "pregnancy-multi",
   "Routes": [
     { "ResourceType": "Observation", "Source": "demo" },
     { "ResourceType": "Observation", "Code": "http://loinc.org|85354-9", "Source": "demo-vitals" }
@@ -97,7 +97,7 @@ Konfigurer `Fhir:PopulationProfiles` ved siden av `Fhir:Sources` i [appsettings.
 Reglene velges i denne rekkefølgen:
 
 1. `QueryBindings`: en bestemt søkevariabel i en bestemt Questionnaire-versjon og scope.
-2. `Routes`: ressurstype med eksakt `Code` og/eller `Profile`. `Profile` matcher parameteren `_profile` i søket, ikke `meta.profile` i et senere svar. En regel med både kode og profil er mer presis enn en regel med bare én av dem.
+2. `Routes`: ressurstype med eksakt `Code` og/eller `Profile`. Ved kommaseparert `code` velges rute for hvert alternativ; alle må peke til samme kilde for at søket skal kunne sendes samlet. Ellers kreves separate søkevariabler. `Code` i en ruteregel angir én kode. `Profile` matcher parameteren `_profile` i søket, ikke `meta.profile` i et senere svar. En regel med både kode og profil er mer presis enn en regel med bare én av dem.
 3. En regel med bare `ResourceType`.
 4. `DefaultSource`, dersom den er konfigurert.
 
@@ -110,7 +110,7 @@ Standard `variable`-extension brukes av mange søk. Derfor identifiseres den kon
 ```json
 "QueryBindings": [
   {
-    "Questionnaire": "https://example.org/fhir/Questionnaire/pregnancy-demo",
+    "Questionnaire": "https://example.org/fhir/Questionnaire/routed-pregnancy-demo",
     "Version": "1.0.0",
     "Variable": "bpBundle",
     "Source": "demo-vitals"
@@ -139,7 +139,7 @@ Hver kilde får som standard også en enkeltkildeprofil med samme ID. Sett `Expo
 | `Capabilities.MaxFormBytes` | 65536; kan senkes, eksempelvis til 4096 |
 | `Capabilities.Resources` | Tomt objekt betyr ingen API-spesifikk liste over typer/parametere. Et ikke-tomt objekt tillater bare oppførte ressurstyper for kliniske søk |
 
-For hver ressurs kan `SearchParameters` angi tillatte parametere **etter** pasientbinding; utelat feltet for ingen API-spesifikk parameterliste. `MaxOccurrences` begrenser gjentakelser. `TokenParameters` krever `system|code`; `TokenSystems` kan begrense systemet i en parameter når et system er oppgitt. `DateParameters` begrenser formatet til kalenderdato med `eq/ne/gt/lt/ge/le`. Dette er valgfrie, konfigurerte begrensninger, ikke motorens tolkning av FHIR.
+For hver ressurs kan `SearchParameters` angi tillatte parametere **etter** pasientbinding; utelat feltet for ingen API-spesifikk parameterliste. `MaxOccurrences` begrenser gjentakelser av parameteren, ikke antall kommaseparerte alternativer. `TokenParameters` krever `system|code` for hvert OR-alternativ; tomme eller ufullstendige alternativer avvises. `TokenSystems` kan begrense systemet i hvert alternativ når et system er oppgitt. `DateParameters` begrenser formatet til kalenderdato med `eq/ne/gt/lt/ge/le`. Dette er valgfrie, konfigurerte begrensninger, ikke motorens tolkning av FHIR.
 
 `PatientReferencePath` er en enkel FHIR-elementsti, med standard `subject`. Sett eksempelvis `patient` for `AllergyIntolerance`. En ny pasientrelatert R4-ressurstype trenger dermed ingen ny C#-adapter. Oppslag av sentral Patient følger `PatientLookup`, mens `Capabilities.Resources` gjelder kliniske søk.
 
