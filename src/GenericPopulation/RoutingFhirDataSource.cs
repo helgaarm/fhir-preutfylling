@@ -22,7 +22,7 @@ public sealed class PopulationProfileOptions
     {
         var known = sources.Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
         if (!System.Text.RegularExpressions.Regex.IsMatch(Id, @"\A[A-Za-z0-9_-]+\z") || string.IsNullOrWhiteSpace(Name) ||
-            DefaultExample is not ("pregnancy" or "general" or "dhg") || SourceIds().Any(id => !known.Contains(id)) ||
+            DefaultExample is not ("pregnancy" or "pregnancy-multi" or "general" or "dhg") || SourceIds().Any(id => !known.Contains(id)) ||
             OptionalSources.Any(id => id == PatientSource || !SourceIds().Contains(id, StringComparer.Ordinal)))
             throw new PopulationException("configuration", "Populeringsprofilen må ha navn, ID og kjente datakilder.");
         foreach (var route in Routes)
@@ -49,7 +49,7 @@ public sealed class PopulationProfileOptions
     }
 }
 
-/// <summary>Eksakt samsvar med søkets code og/eller _profile. Ingen kodeoversettelse eller profilvalidering.</summary>
+/// <summary>Eksakt samsvar med hvert code-alternativ og/eller _profile. Ingen kodeoversettelse eller profilvalidering.</summary>
 public sealed class ResourceRouteOptions
 {
     public string ResourceType { get; set; } = "";
@@ -90,6 +90,25 @@ public sealed class RoutingFhirDataSource(PopulationProfileOptions profile,
         var bindings = profile.QueryBindings.Where(b => b.Matches(search.Origin)).ToArray();
         if (bindings.Length > 1) throw RoutingError();
         if (bindings.Length == 1) return Known(bindings[0].Source);
+        // Et OR-søk kan bare sendes samlet når alle kodealternativene tilhører samme kilde.
+        var codes = search.Parameters.Where(p => p.Key == "code")
+            .SelectMany(p => FhirSearch.SplitValues(p.Value, ',')).ToArray();
+        if (codes.Length > 1)
+        {
+            var selected = codes.Select(code => SelectRoute(search with
+            {
+                Parameters = search.Parameters.Where(p => p.Key != "code")
+                    .Append(new KeyValuePair<string, string>("code", code)).ToArray()
+            })).Distinct(StringComparer.Ordinal).ToArray();
+            if (selected.Length != 1)
+                throw new PopulationException("source-routing", "Kodene i et samlet søk må bruke samme datakilde. Bruk separate søkevariabler for ulike kilder.");
+            return selected[0];
+        }
+        return SelectRoute(search);
+    }
+
+    private string SelectRoute(FhirSearch search)
+    {
         var matches = profile.Routes.Where(r => r.ResourceType == search.ResourceType &&
             (r.Code is null || search.Parameters.Any(p => p.Key == "code" && p.Value == r.Code)) &&
             (r.Profile is null || search.Parameters.Any(p => p.Key == "_profile" && p.Value == r.Profile)))

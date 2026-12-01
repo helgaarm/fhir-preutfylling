@@ -5,7 +5,7 @@
     "resourceType": "Questionnaire",
     "id": "dhg-demo",
     "url": "https://example.org/fhir/Questionnaire/dhg-demo",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "status": "active",
     "title": "DHG – preutfylling med syntetiske testdata",
     "subjectType": [
@@ -33,7 +33,7 @@
         "valueExpression": {
           "name": "observations",
           "language": "application/x-fhir-query",
-          "expression": "Observation?patient={{%patient.id}}"
+          "expression": "Observation?patient={{%patient.id}}&code=http://loinc.org|18185-9,http://loinc.org|85354-9,http://snomed.info/sct|738070007"
         }
       },
       {

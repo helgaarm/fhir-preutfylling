@@ -1,7 +1,7 @@
 {
   "resourceType": "QuestionnaireResponse",
   "id": "expected-example-not-runtime-output",
-  "questionnaire": "https://example.org/fhir/Questionnaire/pregnancy-demo|1.0.0",
+  "questionnaire": "https://example.org/fhir/Questionnaire/pregnancy-demo|1.1.0",
   "status": "in-progress",
   "subject": {
     "reference": "Patient/demo-patient"

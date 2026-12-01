@@ -1,5 +1,32 @@
 # Verifisert leveranse
 
+## Samlet søk på flere observasjonskoder
+
+Kontrollert 1. desember 2026 med .NET SDK 9.0.321, lokale syntetiske FHIR-kilder
+og Playwright med installert Microsoft Edge. Ingen eksterne DHG-kall ble utført.
+
+Klienten validerer hvert kommaseparerte `system|code`-alternativ og sender listen
+som én parameter med GET eller POST. Svangerskapseksemplet 1.1.0 deler én
+`obsBundle` og gjør to HTTP-kall inklusive Patient. DHG-eksemplet 1.1.0 bruker
+ett filtrert Observation-søk som også inkluderer SNOMED-koden for ultralydtermin;
+Patient, Encounter og CareTeam gir fortsatt totalt fire kall.
+
+En HTTP-regresjon sammenligner tre separate søk etter svangerskapsalder,
+blodtrykk og vekt med ett samlet søk. Observation-kallene går fra tre til ett,
+mens svar, enheter og datoer er identiske. Ulike kilder krever separate søk;
+eksemplet `pregnancy-multi` bevarer dette uten å låse profilvalget.
+
+| Kontroll | Resultat |
+| --- | --- |
+| Låst NuGet-restore, Release-bygg med `--warnaserror` og publisering | Bestått; 0 advarsler / 0 feil |
+| C#-selvtester | 103 av 103 bestått |
+| Generelle HTTP-regresjoner | 27 av 27 bestått |
+| DHG HTTP-regresjoner med lokal fasade | 83 av 83 bestått |
+| Asynkron UI / pasientoppstart / konfigurasjons-UI | Henholdsvis 11, 12 og 10 regresjoner bestått |
+| Nettleserflyt og manuell input | Bestått, inkludert profilbytte, opplasting, desktop/mobil og ingen JavaScript-feil |
+| Lisenskontroll | 11 pakker og publiserte lisensfiler kontrollert; 10 feiltilfelletester bestått |
+| JSON, JavaScript-syntaks, Python-kompilering, originalskjemabevaring og `git diff --check` | Bestått |
+
 ## Initialisering av første profils testperson
 
 Kontrollert 18. oktober 2026 mot `main`-grunnlaget `08394d9` (PR #9), med .NET SDK 9.0.319,

@@ -102,7 +102,7 @@ async def main():
             await expect(app.locator('#output-result')).to_be_hidden()
             await app.reload()
             await expect(app.locator('#populate')).to_be_enabled()
-            q = json.loads((ROOT / 'examples/questionnaire-pregnancy.json').read_text(encoding='utf-8'))
+            q = json.loads((ROOT / 'examples/questionnaire-routed-v1.json').read_text(encoding='utf-8'))
             q.update(url='urn:test:configuration-browser', version='3.0')
             await app.locator('#questionnaire').fill(json.dumps(q))
             await expect(app.locator('#source')).to_have_value('gui-profile')

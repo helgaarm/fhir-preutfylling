@@ -18,6 +18,23 @@ internal static class RoutingSelfTests
 
     public static IEnumerable<(string, Func<SysTask>)> Cases() =>
     [
+        ("Ruting: samlet kodesøk krever én felles kilde", async () =>
+        {
+            var a = new FixtureDataSource(DemoFiles.Resources());
+            var b = new FixtureDataSource([]);
+            var profile = new PopulationProfileOptions { DefaultSource = "a", Routes = [
+                new() { ResourceType = "Observation", Code = "http://loinc.org|85354-9", Source = "b" }] };
+            var router = new RoutingFhirDataSource(profile, new Dictionary<string, IFhirDataSource> { ["a"] = a, ["b"] = b });
+            var query = Query("&code=http://loinc.org|18185-9,http://loinc.org|85354-9");
+            await Error("source-routing", () => router.SearchAsync(query, Context(), default));
+            Check(a.SearchCount == 0 && b.SearchCount == 0, "no silent fallback when codes belong to different sources");
+            profile.Routes[0].Source = "a";
+            var result = await router.SearchAsync(query, Context(), default);
+            Check(a.SearchCount == 1 && result.Entry.Count == 3, "same-source alternatives sent together");
+            profile.Routes[0].Source = "b";
+            profile.QueryBindings.Add(new() { Questionnaire = "urn:q", Version = "1", Variable = "combined", Source = "a" });
+            Check(router.SelectSource(query with { Origin = new("urn:q", "1", null, "combined") }) == "a", "explicit query binding still wins");
+        }),
         ("Ruting: uttrykk > kode/profil > ressurstype > standardkilde", () =>
         {
             var profile = new PopulationProfileOptions { DefaultSource = "a", Routes = [
@@ -69,7 +86,7 @@ internal static class RoutingSelfTests
             var unused = new FixtureDataSource([]);
             var router = new RoutingFhirDataSource(new() { DefaultSource = "a", Routes = [new() { ResourceType = "Observation", Source = "b" }] },
                 new Dictionary<string, IFhirDataSource> { ["a"] = unused, ["b"] = new FailingSource() });
-            await Error("source-http", () => new PopulationEngine(router).CreateAsync(DemoFiles.Questionnaire("pregnancy"), Context()));
+            await Error("source-http", () => new PopulationEngine(router).CreateAsync(DemoFiles.Questionnaire("pregnancy-multi"), Context()));
             Check(unused.SearchCount == 0, "no fallback after error");
         }),
         ("Profiler: ukjente kilder og dupliserte koblinger avvises ved oppstart", () =>
@@ -155,7 +172,7 @@ internal static class RoutingSelfTests
                 new() { ResourceType = "Observation", Code = "http://loinc.org|85354-9", Source = "b" }] },
                 new Dictionary<string, IFhirDataSource> { ["a"] = new FixtureDataSource(DemoFiles.Resources()),
                     ["b"] = new FailingSource(new PopulationException("source-http", "Sensitive upstream details", 503)) });
-            var result = await new PopulationEngine(router).CreateAsync(DemoFiles.Questionnaire("pregnancy"), Context());
+            var result = await new PopulationEngine(router).CreateAsync(DemoFiles.Questionnaire("pregnancy-multi"), Context());
             var values = result.Response.Item.SelectMany(i => new[] { i }.Concat(i.Item)).ToDictionary(i => i.LinkId!);
             Check(values["gestationalAge"].Answer.Count == 1 && values["systolic"].Answer.Count == 0, "required values retained, optional empty");
             Check(result.Outcome.Issue.Any(i => i.Severity == OperationOutcome.IssueSeverity.Warning && i.Details?.Text?.Contains("'b'") == true) &&

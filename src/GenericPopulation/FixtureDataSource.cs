@@ -18,14 +18,19 @@ public sealed class FixtureDataSource(IReadOnlyList<Resource> resources) : IFhir
         SearchCount++;
         if (search.Parameters.Any(p => p.Key is not ("patient" or "code")))
             throw new PopulationException("fixture-search", "Testdatakilden støtter bare patient og code.");
+        var codes = search.Get("code") is { } filter
+            ? FhirSearch.SplitValues(filter, ',').Select(value => FhirSearch.SplitValues(value, '|')).ToArray()
+            : null;
+        if (codes?.Any(token => token.Length != 2 || token.Any(string.IsNullOrWhiteSpace)) == true)
+            throw new PopulationException("fixture-search", "Testdatakilden krever system|code for hvert kodealternativ.");
         var bundle = new Bundle { Type = Bundle.BundleType.Searchset };
         foreach (var resource in resources.Where(r => r.TypeName == search.ResourceType))
         {
-            if (search.Get("code") is { } code)
+            if (codes is not null)
             {
-                var token = code.Split('|', 2);
-                if (token.Length != 2 || resource is not Observation observation ||
-                    !observation.Code.Coding.Any(c => c.System == token[0] && c.Code == token[1])) continue;
+                if (resource is not Observation observation ||
+                    !codes.Any(token => observation.Code?.Coding.Any(c =>
+                        c.System == Unescape(token[0]) && c.Code == Unescape(token[1])) == true)) continue;
             }
             // Feil pasient i testdata skal oppdages, ikke skjules ved å filtrere bort ressursen.
             FhirSearch.AssertSubject(resource, context.Patient.Id!);
@@ -38,6 +43,8 @@ public sealed class FixtureDataSource(IReadOnlyList<Resource> resources) : IFhir
         bundle.Total = bundle.Entry.Count;
         return SysTask.FromResult(bundle);
     }
+
+    private static string Unescape(string value) => System.Text.RegularExpressions.Regex.Replace(value, @"\\([,$|\\])", "$1");
 }
 
 /// <summary>
@@ -55,6 +62,7 @@ public static class DemoFiles
     {
         "general" => Read<Questionnaire>("questionnaire-general.json"),
         "pregnancy" => Read<Questionnaire>("questionnaire-pregnancy.json"),
+        "pregnancy-multi" => Read<Questionnaire>("questionnaire-pregnancy-multi.json"),
         "routed-v1" => Read<Questionnaire>("questionnaire-routed-v1.json"),
         "routed-v2" => Read<Questionnaire>("questionnaire-routed-v2.json"),
         "dhg" => Read<Questionnaire>("questionnaire-dhg.json"),

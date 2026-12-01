@@ -5,8 +5,8 @@ JSON-filene er syntetiske utviklingseksempler. Egen skjemastruktur og lokale tes
 | Eksempel | Formål |
 | --- | --- |
 | `patient.json`, `questionnaire-general.json` | Lokal demopasient og personopplysninger; FHIR/SDC-struktur. |
-| `observations.json`, `questionnaire-pregnancy.json`, `populate-request.json` | Syntetisk svangerskapsalder og blodtrykk. |
-| `populate-request-multi-source.json` | Samme syntetiske svangerskapsskjema med sentral Patient og to endepunkter via profilen `demo-multi`. |
+| `observations.json`, `questionnaire-pregnancy.json`, `populate-request.json` | Syntetisk svangerskapsalder og blodtrykk i én felles Observation-bundle (skjemaversjon 1.1.0). |
+| `questionnaire-pregnancy-multi.json`, `populate-request-multi-source.json` | Separate søk for svangerskapsalder og blodtrykk med sentral Patient og to endepunkter via profilen `demo-multi`. |
 | `questionnaire-routed-v1.json`, `questionnaire-routed-v2.json`, `populate-request-questionnaire.json` | Samme canonical med to skjemaversjoner som er koblet til ulike kildeprofiler. Requesten utelater profilvalg. |
 | `expected-response-pregnancy.json` | Forventet syntetisk QR med bevarte måleenheter. |
 | `dhg-patient.json`, `dhg-resources.json` | Lokale DHG-fixtures med pasient, observasjoner, konsultasjon og behandlingsteam. |

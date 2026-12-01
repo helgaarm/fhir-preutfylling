@@ -33,6 +33,36 @@ public static class SelfTests
                 Check(((Quantity)Find(result.Response, "systolic").Answer.Single().Value!).Value == 128, "systolic");
                 Check(Find(result.Response, "comment").Answer.Count == 0, "manual field");
             }),
+            ("Samlet observasjonssøk bevarer svarene fra separate søk", async () =>
+            {
+                var combinedSource = new FixtureDataSource(DemoFiles.Resources());
+                var separateSource = new FixtureDataSource(DemoFiles.Resources());
+                var combined = await new PopulationEngine(combinedSource).CreateAsync(DemoFiles.Questionnaire("pregnancy"), Context());
+                var separate = await new PopulationEngine(separateSource).CreateAsync(DemoFiles.Questionnaire("pregnancy-multi"), Context());
+                Check(combinedSource.SearchCount == 1 && separateSource.SearchCount == 2, "two searches become one");
+                Check(combined.Response.Item.Count == separate.Response.Item.Count && combined.Response.Item
+                    .Zip(separate.Response.Item).All(pair => pair.First.IsExactly(pair.Second)), "identical answers and units per code");
+            }),
+            ("Tre kodealternativer gir OR-treff uten duplikater eller andre kodesystemer", async () =>
+            {
+                var resources = DemoFiles.Resources();
+                var weight = new Observation
+                {
+                    Id = "weight", Status = ObservationStatus.Final, Subject = new("Patient/demo-patient"),
+                    Code = new CodeableConcept("http://loinc.org", "29463-7"),
+                    Value = new Quantity { Value = 70, System = "http://unitsofmeasure.org", Code = "kg" }
+                };
+                resources.Add(weight);
+                var wrongSystem = (Observation)weight.DeepCopy(); wrongSystem.Id = "wrong-system";
+                wrongSystem.Code.Coding[0].System = "urn:other"; resources.Add(wrongSystem);
+                var wrongCode = (Observation)weight.DeepCopy(); wrongCode.Id = "wrong-code";
+                wrongCode.Code.Coding[0].Code = "unrequested"; resources.Add(wrongCode);
+                var source = new FixtureDataSource(resources);
+                var query = FhirSearch.Parse("Observation?patient=demo-patient&code=http://loinc.org|18185-9,http://loinc.org|85354-9,http://loinc.org|29463-7,http://loinc.org|29463-7", "demo-patient");
+                var result = await source.SearchAsync(query, Context(), default);
+                Check(result.Entry.Select(e => e.Resource!.Id).ToHashSet().SetEquals(["ga-old", "ga-current", "bp-current", "weight"])
+                    && result.Entry.Count == 4, "all requested codes, no duplicates or unrelated observations");
+            }),
             ("Ingen samtykketilgang gir null kildekall", async () =>
             {
                 var source = new FixtureDataSource(DemoFiles.Resources());
@@ -161,11 +191,11 @@ public static class SelfTests
             ("Identiske søk deles innen én forespørsel", async () =>
             {
                 var q = DemoFiles.Questionnaire("pregnancy");
-                var extra = (Extension)q.Extension.First(e => e.Value is Expression { Name: "gaBundle" }).DeepCopy();
+                var extra = (Extension)q.Extension.First(e => e.Value is Expression { Name: "obsBundle" }).DeepCopy();
                 ((Expression)extra.Value!).Name = "gaAgain"; q.Extension.Add(extra);
                 var source = new FixtureDataSource(DemoFiles.Resources());
                 await new PopulationEngine(source).CreateAsync(q, Context());
-                Check(source.SearchCount == 2, "request-scoped cache");
+                Check(source.SearchCount == 1, "request-scoped cache");
             }),
             ("To datakilder uten endring i motor eller Q", async () =>
             {
@@ -175,7 +205,7 @@ public static class SelfTests
                     new() { ResourceType = "Observation", Code = "http://loinc.org|18185-9", Source = "a" },
                     new() { ResourceType = "Observation", Code = "http://loinc.org|85354-9", Source = "b" }] },
                     new Dictionary<string, IFhirDataSource> { ["a"] = a, ["b"] = b });
-                await new PopulationEngine(router).CreateAsync(DemoFiles.Questionnaire("pregnancy"), Context());
+                await new PopulationEngine(router).CreateAsync(DemoFiles.Questionnaire("pregnancy-multi"), Context());
                 Check(a.SearchCount == 1 && b.SearchCount == 1, "independent sources");
             }),
             ("Nettsøk fra FHIRPath er ikke tillatt", () =>
@@ -186,7 +216,7 @@ public static class SelfTests
             ("Dupliserte variabelnavn avvises", async () =>
             {
                 var q = DemoFiles.Questionnaire("pregnancy");
-                q.Extension.Add((Extension)q.Extension.First(e => e.Value is Expression { Name: "gaBundle" }).DeepCopy());
+                q.Extension.Add((Extension)q.Extension.First(e => e.Value is Expression { Name: "obsBundle" }).DeepCopy());
                 await Error("variable-name", () => new PopulationEngine(new FixtureDataSource([])).CreateAsync(q, Context()));
             }),
             ("Neste side utenfor endepunktet avvises", async () =>

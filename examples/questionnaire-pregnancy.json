@@ -2,7 +2,7 @@
   "resourceType": "Questionnaire",
   "id": "pregnancy-demo",
   "url": "https://example.org/fhir/Questionnaire/pregnancy-demo",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "status": "active",
   "title": "Svangerskapsopplysninger – kun demodata",
   "subjectType": [
@@ -28,9 +28,9 @@
     {
       "url": "http://hl7.org/fhir/StructureDefinition/variable",
       "valueExpression": {
-        "name": "gaBundle",
+        "name": "obsBundle",
         "language": "application/x-fhir-query",
-        "expression": "Observation?patient={{%patient.id}}&code=http://loinc.org|18185-9"
+        "expression": "Observation?patient={{%patient.id}}&code=http://loinc.org|18185-9,http://loinc.org|85354-9"
       }
     },
     {
@@ -38,7 +38,7 @@
       "valueExpression": {
         "name": "gaCandidates",
         "language": "text/fhirpath",
-        "expression": "%gaBundle.entry.resource.ofType(Observation).where(status != 'entered-in-error' and status != 'cancelled' and effective.ofType(dateTime).exists())"
+        "expression": "%obsBundle.entry.resource.ofType(Observation).where(code.coding.where(system = 'http://loinc.org' and code = '18185-9').exists() and status != 'entered-in-error' and status != 'cancelled' and effective.ofType(dateTime).exists())"
       }
     },
     {
@@ -52,17 +52,9 @@
     {
       "url": "http://hl7.org/fhir/StructureDefinition/variable",
       "valueExpression": {
-        "name": "bpBundle",
-        "language": "application/x-fhir-query",
-        "expression": "Observation?patient={{%patient.id}}&code=http://loinc.org|85354-9"
-      }
-    },
-    {
-      "url": "http://hl7.org/fhir/StructureDefinition/variable",
-      "valueExpression": {
         "name": "bpCandidates",
         "language": "text/fhirpath",
-        "expression": "%bpBundle.entry.resource.ofType(Observation).where(status != 'entered-in-error' and status != 'cancelled' and effective.ofType(dateTime).exists())"
+        "expression": "%obsBundle.entry.resource.ofType(Observation).where(code.coding.where(system = 'http://loinc.org' and code = '85354-9').exists() and status != 'entered-in-error' and status != 'cancelled' and effective.ofType(dateTime).exists())"
       }
     },
     {

@@ -11,7 +11,7 @@ const help = {
   QuestionnaireBindings: 'Koble en bestemt skjemaversjon til en profil. Dette velger og låser profilen på preutfyllingssiden; selve skjemaet endres ikke.'
 };
 const field = (key, label, type = 'text', hint = '', values = null) => ({ key, label, type, hint, values });
-const examples = [['pregnancy', 'Svangerskapsopplysninger'], ['general', 'Personopplysninger'], ['dhg', 'DHG – svangerskap og kontakter']];
+const examples = [['pregnancy', 'Svangerskapsopplysninger'], ['pregnancy-multi', 'Svangerskap · flere kilder'], ['general', 'Personopplysninger'], ['dhg', 'DHG – svangerskap og kontakter']];
 const fields = {
   Sources: [field('Id', 'Kilde-ID', 'text', 'Unik nøkkel, for eksempel min-fhir. Bruk bokstaver, tall, bindestrek eller understrek. Endrer du ID-en, må profiler som viser til den også oppdateres.'),
     field('Name', 'Visningsnavn', 'text', 'Navnet som vises i kilde- og profilvalgene, for eksempel «Lokal testserver».'),
@@ -87,7 +87,7 @@ const jsonGuides = {
       ['LinkId', 'Utelat for en variabel på skjemaroten. For en variabel på et item: angi akkurat dette itemets linkId.']
     ],
     caption: 'Eksempel: hent bpBundle i det lokale svangerskapsskjemaet fra demo-vitals. Tilpass URL, versjon, variabelnavn og kilde-ID til ditt oppsett:',
-    example: [{ Questionnaire: 'https://example.org/fhir/Questionnaire/pregnancy-demo', Version: '1.0.0', Variable: 'bpBundle', Source: 'demo-vitals' }]
+    example: [{ Questionnaire: 'https://example.org/fhir/Questionnaire/routed-pregnancy-demo', Version: '1.0.0', Variable: 'bpBundle', Source: 'demo-vitals' }]
   }
 };
 

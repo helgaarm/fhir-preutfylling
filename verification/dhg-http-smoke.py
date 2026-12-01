@@ -28,6 +28,14 @@ MANUAL_IDENTIFIER = '00000000001'  # Kun den lokale testdobbelens tredje person.
 PATIENT = json.loads((ROOT / 'examples/dhg-patient.json').read_text(encoding='utf-8'))
 RESOURCES = json.loads((ROOT / 'examples/dhg-resources.json').read_text(encoding='utf-8'))['entry']
 QUESTIONNAIRE = json.loads((ROOT / 'examples/questionnaire-dhg.json').read_text(encoding='utf-8'))
+# Extra synthetic observations exercise the three-code GravidDemo request without changing the bundled DHG form.
+RESOURCES.append({'resource': {
+    'resourceType': 'Observation', 'id': 'test-weight', 'status': 'final',
+    'subject': {'reference': 'Patient/dhg-synthetic-a'},
+    'code': {'coding': [{'system': 'http://loinc.org', 'code': '29463-7'}]},
+    'effectiveDateTime': '2026-09-10T09:00:00Z',
+    'valueQuantity': {'value': 70, 'system': 'http://unitsofmeasure.org', 'code': 'kg'}
+}})
 
 
 def bundle(resources):
@@ -88,7 +96,8 @@ class DhgMock(BaseHTTPRequestHandler):
         assert all(not self.headers.get(h) for h in ('Authorization', 'DPoP', 'X-Patient-Context'))
         assert len(raw) <= 4096
         key = 'identifier' if resource_type == 'Patient' else 'patient.identifier'
-        assert set(form) == {key} and len(form[key]) == 1
+        assert set(form) == ({key, 'code'} if resource_type == 'Observation' and 'code' in form else {key})
+        assert len(form[key]) == 1
         identifier = form[key][0]
         assert identifier in [*IDENTIFIERS, MANUAL_IDENTIFIER]
         if self.mode == 'redirect':
@@ -111,6 +120,12 @@ class DhgMock(BaseHTTPRequestHandler):
             self.send_json(bundle([patient]))
             return
         resources = [copy.deepcopy(e['resource']) for e in RESOURCES if e['resource']['resourceType'] == resource_type]
+        if 'code' in form:
+            assert len(form['code']) == 1
+            codes = {tuple(token.split('|')) for token in form['code'][0].split(',')}
+            assert all(len(token) == 2 and all(token) for token in codes)
+            resources = [r for r in resources if any((c['system'], c['code']) in codes
+                         for c in r.get('code', {}).get('coding', []))]
         if identifier == IDENTIFIERS[1] and resource_type != 'CareTeam':
             resources = []
         for resource in resources:
@@ -162,7 +177,7 @@ def main():
             'Fhir__Sources__1__BaseUrl': f'http://127.0.0.1:{upstream.server_port}/fhir/',
             'Fhir__Sources__2__BaseUrl': base + '/demo/vitals/',
             'Fhir__QuestionnaireBindings__2__Questionnaire': 'urn:test:registered-dhg',
-            'Fhir__QuestionnaireBindings__2__Version': '1.0.0',
+            'Fhir__QuestionnaireBindings__2__Version': QUESTIONNAIRE['version'],
             'Fhir__QuestionnaireBindings__2__ProfileId': 'dhg-test',
         })
         app = subprocess.Popen(['dotnet', 'GenericPopulation.dll'], cwd=app_dir, env=env,
@@ -236,7 +251,44 @@ def main():
             check(qr['subject']['reference'] == 'Patient/dhg-synthetic-a' and IDENTIFIERS[0] not in json.dumps(qr), 'Pseudonym QR, no NIN copied')
             check(items['interpreterRequired']['answer'][0]['valueBoolean'] is False and 'answer' not in items['birthDate'], 'False retained, no inferred birth date')
             check(items['systolic']['answer'][0]['valueQuantity']['value'] == 128 and items['careTeamContacts']['answer'], 'Measurements and contained contacts')
+            observation_calls = [form for _, path, form in DhgMock.calls if path == '/fhir/Observation/_search']
+            check(len(observation_calls) == 1 and observation_calls[0]['code'] == [
+                'http://loinc.org|18185-9,http://loinc.org|85354-9,http://snomed.info/sct|738070007'],
+                'DHG form requests all needed Observation codes in one POST')
+            check(items['ultrasoundDueDate']['answer'], 'Combined code filter retains the SNOMED due-date observation')
             check(all(method == 'POST' and '?' not in path for method, path, _ in DhgMock.calls), 'No NIN in outbound URLs, no GET searches')
+            # Equivalent forms: three separate Observation searches versus one shared Bundle.
+            codes = 'http://loinc.org|18185-9,http://loinc.org|85354-9,http://loinc.org|29463-7'
+            compared = []
+            for combined, filename, expected_calls in [(False, 'questionnaire-routed-v1.json', 4),
+                                                        (True, 'questionnaire-pregnancy.json', 2)]:
+                q = json.loads((ROOT / 'examples' / filename).read_text(encoding='utf-8'))
+                q.update(url='urn:test:three-codes', version='1')
+                if combined:
+                    next(e['valueExpression'] for e in q['extension']
+                         if e.get('valueExpression', {}).get('name') == 'obsBundle')['expression'] = (
+                             'Observation?patient={{%patient.id}}&code=' + codes)
+                else:
+                    q['extension'].append({'url': 'http://hl7.org/fhir/StructureDefinition/variable',
+                        'valueExpression': {'name': 'weightBundle', 'language': 'application/x-fhir-query',
+                        'expression': 'Observation?patient={{%patient.id}}&code=http://loinc.org|29463-7'}})
+                variable = 'obsBundle' if combined else 'weightBundle'
+                q['item'].append({'linkId': 'weight', 'type': 'quantity', 'extension': [{
+                    'url': 'http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression',
+                    'valueExpression': {'language': 'text/fhirpath', 'expression':
+                        '%' + variable + ".entry.resource.ofType(Observation).where(code.coding.where(system = 'http://loinc.org' and code = '29463-7').exists() and focus.empty() and status != 'entered-in-error' and status != 'cancelled').value.ofType(Quantity).where(system = 'http://unitsofmeasure.org' and code = 'kg' and value.exists() and value > 0 and comparator.empty())"}}]})
+                before = len(DhgMock.calls)
+                status, result, headers = call('/api/populate', {**body, 'questionnaire': q})
+                check(status == 200 and headers['X-Fhir-Requests'] == str(expected_calls)
+                      and len(DhgMock.calls) - before == expected_calls,
+                      'Three-code population HTTP count: ' + ('combined' if combined else 'separate'))
+                response = next(p['resource'] for p in result['parameter'] if p['name'] == 'response')
+                compared.append(response['item'])
+                if combined:
+                    check(DhgMock.calls[before + 1][2]['code'] == [codes], 'Three LOINC codes sent unchanged in one form field')
+                    weights = {i['linkId']: i for i in flat(response['item'])}
+                    check(weights['weight']['answer'][0]['valueQuantity']['value'] == 70, 'Weight survives combined search')
+            check(compared[0] == compared[1], 'Combined and separate queries produce identical answers, units and dates')
             status, direct, _ = call('/api/questionnaire-response', body)
             check(status == 200 and direct['resourceType'] == 'QuestionnaireResponse', 'DHG direct QR endpoint')
             status, data, _ = call('/api/populate', {**body, 'patientIdentifier': IDENTIFIERS[1]})
@@ -277,7 +329,7 @@ def main():
             # En sentral Patient og to forskjellige kliniske endepunkter, uten DHG-kall.
             before = len(DhgMock.calls)
             multi_body = {'profileId': 'demo-multi', 'patientId': 'demo-patient',
-                          'questionnaire': json.loads((ROOT / 'examples/questionnaire-pregnancy.json').read_text(encoding='utf-8'))}
+                          'questionnaire': json.loads((ROOT / 'examples/populate-request-multi-source.json').read_text(encoding='utf-8'))['questionnaire']}
             status, multi, headers = call('/api/populate', multi_body)
             check(status == 200 and headers['X-Fhir-Requests'] == '3', 'Multi-source profile with one central Patient lookup')
             stats = {next(part['valueString'] for part in p['part'] if part['name'] == 'id'):
