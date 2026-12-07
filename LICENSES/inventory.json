@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "reviewedOn": "2026-10-04",
+  "reviewedOn": "2026-12-07",
   "hashNormalization": "UTF-8 without BOM; CRLF/CR normalized to LF; trailing whitespace preserved",
   "scope": "NuGet packages for framework-dependent net9.0; not a complete SBOM for runtimes, containers or development tools",
   "reviewedDocuments": [
@@ -10,24 +10,24 @@
     },
     {
       "path": "THIRD-PARTY-NOTICES.md",
-      "sha256NormalizedUtf8": "930818a09064d62d5595fcf511cff185c09b612757d9f6e6170b2d6e3135304b"
+      "sha256NormalizedUtf8": "6d824b7c95f7275527cde86b07a9156ce4ed80d956107158489e4147283b0f3e"
     }
   ],
   "targetFrameworks": {
     "net9.0": [
       {
         "id": "Hl7.Fhir.R4",
-        "version": "6.6.0",
+        "version": "6.9.0",
         "dependencyType": "Direct",
         "licenseExpression": "BSD-3-Clause",
-        "contentHash": "++RpQMkqeVA2Nh99nJKt+gN2z3uBi+uusro+MbY6MiBzeC/IhQp/2LLX7lSd0MHGfILEZqVBZKgYVcRQcYtsEg==",
+        "contentHash": "BaYIzWXP0cZb+5NGQsQDbTXf3c/jYI/S574HmtKzBpNT3QpvdYPpmIo4YgTo/oJ1MpHQuaKUUBEQCYz5XJmiBQ==",
         "copyright": "Copyright 2013-2024 Firely.  Contains materials (C) HL7 International",
         "repository": {
           "type": "git",
           "url": "https://github.com/FirelyTeam/firely-net-sdk",
-          "commit": "da98b807e006afa1b8ee9ae449932935fb835c23"
+          "commit": "695220f8afa75204d98da5eba30ebe3664e0135f"
         },
-        "packageUrl": "https://www.nuget.org/packages/Hl7.Fhir.R4/6.6.0",
+        "packageUrl": "https://www.nuget.org/packages/Hl7.Fhir.R4/6.9.0",
         "legalFiles": [
           "LICENSES/Firely-SDK-BSD-3-Clause.txt"
         ],
@@ -35,17 +35,17 @@
       },
       {
         "id": "Fhir.Metrics",
-        "version": "1.4.0",
+        "version": "1.4.1",
         "dependencyType": "Transitive",
         "licenseExpression": "BSD-3-Clause",
-        "contentHash": "SxpoHR46khpzQG4rOX+rJduPeuH3h9rEpEoguraOft24E0tMnnDk8CuTMVF3fMudsdyo5addKBf+wGngWHwgOQ==",
+        "contentHash": "WM7OjV9WSY8K/qDRAt6ZyZOMMj/CWpw6LzvbsUA3NK5YDQ1nfh4TSKlzc1es5KWTUUVtylEtpYxnZ8/lkDRDJA==",
         "copyright": "Copyright 2013-2023 Firely.  Contains materials (C) HL7 International",
         "repository": {
           "type": "git",
           "url": "https://github.com/FirelyTeam/Fhir.Metrics",
-          "commit": "b95488943b6cfccb2b24470fb8da4407c9f03537"
+          "commit": "e514b52625585bc544b01fc5ab0ef885c93a8b32"
         },
-        "packageUrl": "https://www.nuget.org/packages/Fhir.Metrics/1.4.0",
+        "packageUrl": "https://www.nuget.org/packages/Fhir.Metrics/1.4.1",
         "legalFiles": [
           "LICENSES/Firely-Metrics-BSD-3-Clause.txt"
         ],
@@ -53,17 +53,17 @@
       },
       {
         "id": "Hl7.Fhir.Base",
-        "version": "6.6.0",
+        "version": "6.9.0",
         "dependencyType": "Transitive",
         "licenseExpression": "BSD-3-Clause",
-        "contentHash": "LS4RUWvKAZ6JsR5kPQuO1lTRlN/bSEI9G06mNUOXNR1iR0TJarPcqzB8Me3EVTuuuzOyW71U1CWsULoOAHbp3w==",
+        "contentHash": "I98lYlkmmIOl/EHgHc5+agmgzJjBW6xfxDwV3if/PVseCIZJQT4ApDUMFFPUDq7HEGdwzHzrHKuRDJQsD2a45A==",
         "copyright": "Copyright 2013-2024 Firely.  Contains materials (C) HL7 International",
         "repository": {
           "type": "git",
           "url": "https://github.com/FirelyTeam/firely-net-sdk",
-          "commit": "da98b807e006afa1b8ee9ae449932935fb835c23"
+          "commit": "695220f8afa75204d98da5eba30ebe3664e0135f"
         },
-        "packageUrl": "https://www.nuget.org/packages/Hl7.Fhir.Base/6.6.0",
+        "packageUrl": "https://www.nuget.org/packages/Hl7.Fhir.Base/6.9.0",
         "legalFiles": [
           "LICENSES/Firely-SDK-BSD-3-Clause.txt"
         ],
@@ -71,17 +71,17 @@
       },
       {
         "id": "Hl7.Fhir.Conformance",
-        "version": "6.6.0",
+        "version": "6.9.0",
         "dependencyType": "Transitive",
         "licenseExpression": "BSD-3-Clause",
-        "contentHash": "NMf9T6ap3T5QIMup87edkppZA8feWf+6XCIWxHKWnbfNyUZeyMcdOzA4OgR48Rp4dxvMyG67tNyDVDwdN+yIvA==",
+        "contentHash": "91DWFkaen3iXifjaLHO1eYc+GK4+2A0+eyw7+13uKl9Kzi6SN02QRaFmWitk4bNBxA5d4Hx1PnsjcJ3HvvgYQg==",
         "copyright": "Copyright 2013-2024 Firely.  Contains materials (C) HL7 International",
         "repository": {
           "type": "git",
           "url": "https://github.com/FirelyTeam/firely-net-sdk",
-          "commit": "da98b807e006afa1b8ee9ae449932935fb835c23"
+          "commit": "695220f8afa75204d98da5eba30ebe3664e0135f"
         },
-        "packageUrl": "https://www.nuget.org/packages/Hl7.Fhir.Conformance/6.6.0",
+        "packageUrl": "https://www.nuget.org/packages/Hl7.Fhir.Conformance/6.9.0",
         "legalFiles": [
           "LICENSES/Firely-SDK-BSD-3-Clause.txt"
         ],
@@ -245,12 +245,12 @@
     {
       "path": "LICENSES/Firely-SDK-BSD-3-Clause.txt",
       "sha256NormalizedUtf8": "59c221d9d7d67491ed3aaa4d59a2cac5bff1e05f6b8f903a2c82a71bcc310a3d",
-      "source": "https://raw.githubusercontent.com/FirelyTeam/firely-net-sdk/da98b807e006afa1b8ee9ae449932935fb835c23/LICENSE"
+      "source": "https://raw.githubusercontent.com/FirelyTeam/firely-net-sdk/695220f8afa75204d98da5eba30ebe3664e0135f/LICENSE"
     },
     {
       "path": "LICENSES/Firely-Metrics-BSD-3-Clause.txt",
       "sha256NormalizedUtf8": "93280534269c214053403ce58b57e8cb4c20ad4e56c941d0d6baf1e7889d890e",
-      "source": "https://raw.githubusercontent.com/FirelyTeam/Fhir.Metrics/b95488943b6cfccb2b24470fb8da4407c9f03537/LICENSE"
+      "source": "https://raw.githubusercontent.com/FirelyTeam/Fhir.Metrics/e514b52625585bc544b01fc5ab0ef885c93a8b32/LICENSE"
     },
     {
       "path": "LICENSES/Microsoft-MIT.txt",
