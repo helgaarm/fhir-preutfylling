@@ -30,6 +30,9 @@ function invalidate() {
   qr = envelope = null;
   window.FhirCallInspector.clear();
   $('output-result').hidden = true;
+  $('preview').replaceChildren();
+  $('qr-json').textContent = '';
+  $('issues').replaceChildren();
   $('output-empty').hidden = busy;
   message('');
 }

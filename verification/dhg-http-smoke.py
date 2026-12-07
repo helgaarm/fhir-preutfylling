@@ -48,8 +48,18 @@ def bundle(resources):
 
 class DhgMock(BaseHTTPRequestHandler):
     """Simuler POST-kontrakten og valgte kildefeil; calls brukes til å kontrollere faktiske HTTP-kall."""
+    # Let the app reuse its loopback connection across searches in a population.
+    protocol_version = 'HTTP/1.1'
     calls = []
     mode = 'normal'
+
+    def handle(self):
+        try:
+            super().handle()
+        except ConnectionResetError:
+            # Terminating the Windows app resets idle keep-alive sockets.
+            if self.mode != 'shutdown':
+                raise
 
     def log_message(self, *_):
         # Slå av standard tilgangslogg, slik at identifikatorer og data ikke skrives ut.
@@ -81,6 +91,7 @@ class DhgMock(BaseHTTPRequestHandler):
         self.send_response(status)
         if status == 302:
             self.send_header('Location', '/must-not-follow')
+        self.send_header('Content-Length', '0')
         self.end_headers()
 
     def do_POST(self):
@@ -103,6 +114,7 @@ class DhgMock(BaseHTTPRequestHandler):
         if self.mode == 'redirect':
             self.send_response(302)
             self.send_header('Location', '/must-not-follow')
+            self.send_header('Content-Length', '0')
             self.end_headers()
             return
         if self.mode == 'unavailable' and resource_type == 'Observation':
@@ -450,6 +462,7 @@ def main():
                     subprocess.run([sys.executable, '-X', 'utf8', str(ROOT / 'verification' / script)],
                                    cwd=ROOT, env=browser_env, check=True, timeout=120)
         finally:
+            DhgMock.mode = 'shutdown'
             app.terminate()
             try:
                 app.wait(timeout=10)

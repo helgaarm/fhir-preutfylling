@@ -4,7 +4,7 @@
 
 En lokal fullstack-app som tar **FHIR R4 Questionnaire (Q)** som JSON, henter **Patient fra en sentral kilde og relevante ressurser fra ett eller flere FHIR-endepunkter**, evaluerer uttrykkene i Q og lager en **QuestionnaireResponse (QR)**. Bygger videre på den vedlagte arkitekturbeskrivelsen og C#-demokoden.
 
-Backend er ASP.NET Core / C# på **.NET 9**, med **Firely Hl7.Fhir.R4 6.6.0**. Frontend er HTML, CSS og JavaScript som serveres av samme app. Du trenger ikke Node, npm, database eller en ekstern FHIR-server for å prøve demoen.
+Backend er ASP.NET Core / C# på **.NET 9**, med **Firely Hl7.Fhir.R4 6.9.0**. Frontend er HTML, CSS og JavaScript som serveres av samme app. Du trenger ikke Node, npm, database eller en ekstern FHIR-server for å prøve demoen.
 
 ## Start i Visual Studio Code
 

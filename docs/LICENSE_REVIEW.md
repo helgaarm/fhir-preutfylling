@@ -1,6 +1,6 @@
 # Detaljert lisensgjennomgang
 
-**Dato:** 4. oktober 2026. **Omfang:** lokal arbeidskopi av `helgaarm/fhir-preutfylling`, inkludert .NET 9-migrering, DHG-integrasjon og utviklerkommentarer. Gjennomgangen gjelder de konkrete versjonene i `packages.lock.json`, ikke fremtidige oppdateringer eller en eventuell endret publisering.
+Opprinnelig gjennomgang 4. oktober 2026. Pakkene og de oppdaterte GitHub Actions ble kontrollert 7. desember 2026. **Omfang:** lokal arbeidskopi av `helgaarm/fhir-preutfylling`, inkludert .NET 9-migrering, DHG-integrasjon og utviklerkommentarer. Gjennomgangen gjelder de konkrete versjonene i `packages.lock.json`, ikke fremtidige oppdateringer eller en eventuell endret publisering.
 
 ## Konklusjon og funn
 
@@ -34,7 +34,7 @@ Den lesbare pakkelisten står i [tredjepartsmerknadene](../THIRD-PARTY-NOTICES.m
 | MIT | Behold opphavs- og tillatelsesteksten når programvaren eller vesentlige deler videreformidles. Tillater kommersiell bruk og endring. Ingen generell plikt til å åpne egen kode. Se [egen lisens](../LICENSE), [Microsoft-tekst](../LICENSES/Microsoft-MIT.txt) og [Newtonsoft-tekst](../LICENSES/Newtonsoft.Json-MIT.txt). |
 | BSD-3-Clause | Behold copyright, vilkår og ansvarsfraskrivelse i kilde og ved binærdistribusjon. Ikke bruk rettighetshavernes navn som produktanbefaling uten tillatelse. Se [SDK](../LICENSES/Firely-SDK-BSD-3-Clause.txt) og [Metrics](../LICENSES/Firely-Metrics-BSD-3-Clause.txt). |
 
-Firely SDK 6.6.0 er kontrollert mot [commit da98b807e006afa1b8ee9ae449932935fb835c23](https://github.com/FirelyTeam/firely-net-sdk/blob/da98b807e006afa1b8ee9ae449932935fb835c23/LICENSE). Metrics 1.4.0 er kontrollert mot [commit b95488943b6cfccb2b24470fb8da4407c9f03537](https://github.com/FirelyTeam/Fhir.Metrics/blob/b95488943b6cfccb2b24470fb8da4407c9f03537/LICENSE). Ingen krav om kommersiell Firely-produktlisens ble identifisert for disse konkrete SDK-pakkene. Andre Firely-produkter inngår ikke i denne vurderingen.
+Firely SDK 6.9.0 er kontrollert mot [commit 695220f8afa75204d98da5eba30ebe3664e0135f](https://github.com/FirelyTeam/firely-net-sdk/blob/695220f8afa75204d98da5eba30ebe3664e0135f/LICENSE). Metrics 1.4.1 er kontrollert mot [commit e514b52625585bc544b01fc5ab0ef885c93a8b32](https://github.com/FirelyTeam/Fhir.Metrics/blob/e514b52625585bc544b01fc5ab0ef885c93a8b32/LICENSE). Ingen krav om kommersiell Firely-produktlisens ble identifisert for disse konkrete SDK-pakkene. Andre Firely-produkter inngår ikke i denne vurderingen.
 
 Copyright-år i `.nuspec` og i selve lisensfilen kan være ulike, for eksempel for Metrics og Newtonsoft.Json. Ingen årstall eller navn er «rettet» til prosjektets navn. Microsofts brede tredjepartsmerknader er beholdt som levert; dette er ikke en påstand om at alle omtalte biblioteker følger appen.
 
@@ -50,9 +50,9 @@ Verktøyene nedenfor brukes under utvikling/CI og distribueres ikke gjennom appe
 | Playwright Python 1.63.0 | Apache-2.0, kontrollert i installert pakkemetadata og LICENSE. Brukes til nettlesertester lokalt og i CI; ikke en appavhengighet. Ved videreformidling av testmiljøet må også Playwrights NOTICE, driver, Node og nettleserlisenser kontrolleres. [Offisielt prosjekt](https://github.com/microsoft/playwright-python). |
 | greenlet 3.5.6; pyee 13.0.1; typing_extensions 4.16.0 | Henholdsvis `MIT AND PSF-2.0`, `MIT` og `PSF-2.0` i den undersøkte lokale installasjonen. Ikke låst som prosjektavhengigheter. |
 | actions/checkout v7.0.1 | MIT, [fast revisjon](https://github.com/actions/checkout/blob/3d3c42e5aac5ba805825da76410c181273ba90b1/LICENSE). |
-| actions/setup-dotnet v6.0.0 | MIT, [fast revisjon](https://github.com/actions/setup-dotnet/blob/a98b56852c35b8e3190ac28c8c2271da59106c68/LICENSE). |
-| actions/dependency-review-action v5.0.0 | MIT, [fast revisjon](https://github.com/actions/dependency-review-action/blob/a1d282b36b6f3519aa1f3fc636f609c47dddb294/LICENSE). |
-| github/codeql-action v4.38.2 | Selve Action-koden er MIT, [fast revisjon](https://github.com/github/codeql-action/blob/2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2/LICENSE). Dette omfatter ikke automatisk CodeQL-motorens bruksvilkår; se [GitHubs veiledning](https://docs.github.com/en/code-security/concepts/code-scanning/codeql/codeql-cli), særlig ved privat repo. |
+| actions/setup-dotnet v6.1.0 | MIT, [fast revisjon](https://github.com/actions/setup-dotnet/blob/0f4a354dd5547a28c70b7853dbd95d5b67886e73/LICENSE). |
+| actions/dependency-review-action v5.0.1 | MIT, [fast revisjon](https://github.com/actions/dependency-review-action/blob/bbc44d14a204704ccc493733616cd1e93a0321ec/LICENSE). |
+| github/codeql-action v4.39.5 | Selve Action-koden er MIT, [fast revisjon](https://github.com/github/codeql-action/blob/915412ff23e8b7659517e607487dbeae018f2934/LICENSE). Dette omfatter ikke automatisk CodeQL-motorens bruksvilkår; se [GitHubs veiledning](https://docs.github.com/en/code-security/concepts/code-scanning/codeql/codeql-cli), særlig ved privat repo. |
 | actionlint 1.7.12; Gitleaks 8.30.1 | MIT, kontrollert mot [actionlint-taggen](https://github.com/rhysd/actionlint/blob/v1.7.12/LICENSE.txt) og [Gitleaks-taggen](https://github.com/gitleaks/gitleaks/blob/v8.30.1/LICENSE). Verktøyenes egne avhengigheter følger deres distribusjoner. |
 | C# Dev Kit, anbefalt i VS Code | Proprietær utvidelse med egne Community-/Visual Studio-vilkår. Gratis bruk er tilgjengelig for blant annet kvalifiserende open-source-prosjekter; organisasjoners kommersielle bruk må vurderes separat. Vanlig `dotnet`-CLI trenger ikke Dev Kit. [Microsofts FAQ](https://code.visualstudio.com/docs/csharp/cs-dev-kit-faq). |
 | VS Code, Edge/Chromium, Python og øvrig lokalt verktøymiljø | Separat installerte produkter; ikke innlemmet i appens MIT-lisens. Ikke pakk inn hele utviklermiljøet som om det var appkode. |

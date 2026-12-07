@@ -10,6 +10,15 @@ BASE = os.environ.get('FHIR_TEST_BASE_URL', '')
 SCREENSHOTS = Path(os.environ.get('FHIR_SCREENSHOT_DIR', ROOT / 'output/browser'))
 
 
+async def populate_and_expect_patient(page, name):
+    async with page.expect_response(lambda r: r.request.method == 'POST' and r.url == BASE + '/api/populate') as pending:
+        await page.locator('#populate').click()
+    response = await pending.value
+    assert response.status == 200, f'Manual patient population returned HTTP {response.status}'
+    await expect(page.locator('#output-result')).to_be_visible()
+    await expect(page.locator('#preview')).to_contain_text(name)
+
+
 async def main():
     assert BASE and os.environ.get('FHIR_TEST_DHG_MOCK') == 'true', 'Run through dhg-http-smoke.py --browser'
     async with async_playwright() as playwright:
@@ -36,8 +45,7 @@ async def main():
             await expect(page.get_by_label('Testpersonens fødselsnummer / identifikator', exact=True)).to_be_visible()
             await expect(page.locator('#test-patient option[value="00000000001"]')).to_have_count(0)
             await page.locator('#patient').fill(' 00000000001 ')
-            await page.locator('#populate').click()
-            await expect(page.locator('#preview')).to_contain_text('Manuelt registrert testperson')
+            await populate_and_expect_patient(page, 'Manuelt registrert testperson')
             assert calls[-1].post_data_json['patientIdentifier'] == '00000000001'
             assert 'patientId' not in calls[-1].post_data_json
             assert calls[-1].post_data_json['configurationRevision'] == original['revision']
@@ -50,6 +58,8 @@ async def main():
 
             await page.locator('#patient').fill('')
             await expect(page.locator('#output-result')).to_be_hidden()
+            for result in ('preview', 'qr-json', 'issues'):
+                await expect(page.locator('#' + result)).to_be_empty()
             before = len(calls)
             await page.locator('#populate').click()
             await expect(page.locator('#message')).to_contain_text('Skriv inn testpersonens')
@@ -62,8 +72,7 @@ async def main():
             print('PASS: Empty and malformed identifiers give clear errors and preserve input.')
 
             await page.locator('#patient').fill('11859699482')
-            await page.locator('#populate').click()
-            await expect(page.locator('#preview')).to_contain_text('Annen syntetisk testperson')
+            await populate_and_expect_patient(page, 'Annen syntetisk testperson')
             await expect(page.locator('#preview')).not_to_contain_text('Manuelt registrert testperson')
             await page.locator('#patient').fill('00000000001')
             await page.locator('#source').select_option('demo')
@@ -77,8 +86,7 @@ async def main():
             await page.set_viewport_size({'width': 390, 'height': 844})
             await page.screenshot(path=str(SCREENSHOTS / 'manual-input-mobile.png'), full_page=True)
             assert await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
-            await page.locator('#populate').click()
-            await expect(page.locator('#preview')).to_contain_text('Manuelt registrert testperson')
+            await populate_and_expect_patient(page, 'Manuelt registrert testperson')
             print('PASS: Changing patients clears old results; custom Q and input survive profile switching, also on mobile.')
 
             await page.reload()

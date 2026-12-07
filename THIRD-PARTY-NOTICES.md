@@ -1,6 +1,6 @@
 # Tredjepartsmerknader
 
-Kontrollert 4. oktober 2026 for den låste `net9.0`-avhengighetsgrafen. Prosjektets egen kode er under [MIT](LICENSE). Bibliotekene beholder sine originale lisens- og opphavsmerknader. Se [detaljert lisensgjennomgang](docs/LICENSE_REVIEW.md) og [opprinnelse](docs/PROVENANCE.md).
+Kontrollert 7. desember 2026 for den låste `net9.0`-avhengighetsgrafen. Prosjektets egen kode er under [MIT](LICENSE). Bibliotekene beholder sine originale lisens- og opphavsmerknader. Se [detaljert lisensgjennomgang](docs/LICENSE_REVIEW.md) og [opprinnelse](docs/PROVENANCE.md).
 
 ## Biblioteker
 
@@ -8,8 +8,8 @@ Versjoner, pakkehash, opphav og kilderevisjoner finnes i [LICENSES/inventory.jso
 
 | Komponent | Versjon | Lisens | Medfølgende tekst |
 | --- | --- | --- | --- |
-| Hl7.Fhir.R4, Hl7.Fhir.Base, Hl7.Fhir.Conformance | 6.6.0 | BSD-3-Clause | [Firely SDK](LICENSES/Firely-SDK-BSD-3-Clause.txt) |
-| Fhir.Metrics | 1.4.0 | BSD-3-Clause | [Firely Metrics](LICENSES/Firely-Metrics-BSD-3-Clause.txt) |
+| Hl7.Fhir.R4, Hl7.Fhir.Base, Hl7.Fhir.Conformance | 6.9.0 | BSD-3-Clause | [Firely SDK](LICENSES/Firely-SDK-BSD-3-Clause.txt) |
+| Fhir.Metrics | 1.4.1 | BSD-3-Clause | [Firely Metrics](LICENSES/Firely-Metrics-BSD-3-Clause.txt) |
 | Microsoft.Extensions.Caching.Abstractions | 8.0.0 | MIT | [Microsoft](LICENSES/Microsoft-MIT.txt), [merknader A](LICENSES/Microsoft-Extensions-NOTICES-8.0.0.txt) |
 | Microsoft.Extensions.Caching.Memory | 8.0.1 | MIT | [Microsoft](LICENSES/Microsoft-MIT.txt), [merknader B](LICENSES/Microsoft-Extensions-NOTICES-8.0.1.txt) |
 | Microsoft.Extensions.DependencyInjection.Abstractions | 8.0.2 | MIT | [Microsoft](LICENSES/Microsoft-MIT.txt), [merknader B](LICENSES/Microsoft-Extensions-NOTICES-8.0.1.txt) |
