@@ -53,6 +53,14 @@ class DhgMock(BaseHTTPRequestHandler):
     calls = []
     mode = 'normal'
 
+    def handle(self):
+        try:
+            super().handle()
+        except ConnectionResetError:
+            # Terminating the Windows app resets idle keep-alive sockets.
+            if self.mode != 'shutdown':
+                raise
+
     def log_message(self, *_):
         # Slå av standard tilgangslogg, slik at identifikatorer og data ikke skrives ut.
         pass
@@ -454,6 +462,7 @@ def main():
                     subprocess.run([sys.executable, '-X', 'utf8', str(ROOT / 'verification' / script)],
                                    cwd=ROOT, env=browser_env, check=True, timeout=120)
         finally:
+            DhgMock.mode = 'shutdown'
             app.terminate()
             try:
                 app.wait(timeout=10)
