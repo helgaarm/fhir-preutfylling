@@ -1,6 +1,6 @@
 # Detaljert lisensgjennomgang
 
-Opprinnelig gjennomgang 4. oktober 2026. Pakkene og de oppdaterte GitHub Actions ble kontrollert 7. desember 2026. **Omfang:** lokal arbeidskopi av `helgaarm/fhir-preutfylling`, inkludert .NET 9-migrering, DHG-integrasjon og utviklerkommentarer. Gjennomgangen gjelder de konkrete versjonene i `packages.lock.json`, ikke fremtidige oppdateringer eller en eventuell endret publisering.
+Opprinnelig gjennomgang 4. oktober 2026. Pakkene og de oppdaterte GitHub Actions ble kontrollert 7. desember 2026. Firelys fire endrede pakker ble gjennomgått på nytt 17. desember 2026 i PR #28; øvrige låste pakker er uendret. **Omfang:** lokal arbeidskopi av `helgaarm/fhir-preutfylling`, inkludert .NET 9-migrering, DHG-integrasjon og utviklerkommentarer. Gjennomgangen gjelder de konkrete versjonene i `packages.lock.json`, ikke fremtidige oppdateringer eller en eventuell endret publisering.
 
 ## Konklusjon og funn
 
@@ -34,7 +34,7 @@ Den lesbare pakkelisten står i [tredjepartsmerknadene](../THIRD-PARTY-NOTICES.m
 | MIT | Behold opphavs- og tillatelsesteksten når programvaren eller vesentlige deler videreformidles. Tillater kommersiell bruk og endring. Ingen generell plikt til å åpne egen kode. Se [egen lisens](../LICENSE), [Microsoft-tekst](../LICENSES/Microsoft-MIT.txt) og [Newtonsoft-tekst](../LICENSES/Newtonsoft.Json-MIT.txt). |
 | BSD-3-Clause | Behold copyright, vilkår og ansvarsfraskrivelse i kilde og ved binærdistribusjon. Ikke bruk rettighetshavernes navn som produktanbefaling uten tillatelse. Se [SDK](../LICENSES/Firely-SDK-BSD-3-Clause.txt) og [Metrics](../LICENSES/Firely-Metrics-BSD-3-Clause.txt). |
 
-Firely SDK 6.9.0 er kontrollert mot [commit 695220f8afa75204d98da5eba30ebe3664e0135f](https://github.com/FirelyTeam/firely-net-sdk/blob/695220f8afa75204d98da5eba30ebe3664e0135f/LICENSE). Metrics 1.4.1 er kontrollert mot [commit e514b52625585bc544b01fc5ab0ef885c93a8b32](https://github.com/FirelyTeam/Fhir.Metrics/blob/e514b52625585bc544b01fc5ab0ef885c93a8b32/LICENSE). Ingen krav om kommersiell Firely-produktlisens ble identifisert for disse konkrete SDK-pakkene. Andre Firely-produkter inngår ikke i denne vurderingen.
+Firely SDK 6.10.0 er kontrollert mot [commit c808bc02815b0880ab1bbec3b95e799d95b236a9](https://github.com/FirelyTeam/firely-net-sdk/blob/c808bc02815b0880ab1bbec3b95e799d95b236a9/LICENSE). Metrics 1.4.2 er kontrollert mot [commit fddef7b48dfb484fbb27efb3ca02f3b1adc16599](https://github.com/FirelyTeam/Fhir.Metrics/blob/fddef7b48dfb484fbb27efb3ca02f3b1adc16599/LICENSE). Ved gjennomgangen 17. desember 2026 ble publiserte NuGet-manifester og katalogens fillister kontrollert for [R4](https://www.nuget.org/packages/Hl7.Fhir.R4/6.10.0), [Base](https://www.nuget.org/packages/Hl7.Fhir.Base/6.10.0), [Conformance](https://www.nuget.org/packages/Hl7.Fhir.Conformance/6.10.0) og [Metrics](https://www.nuget.org/packages/Fhir.Metrics/1.4.2). Alle fire oppgir uendret BSD-3-Clause og copyrightmetadata, og ingen har en ny separat lisens- eller merknadsfil i pakken. Begge upstream-lisensfilene ved de nye kilderevisjonene er identiske med de tidligere gjennomgåtte kopiene. Inventaret er oppdatert med låsefilens versjoner og innholdshasher, nye repository-commits og kilde-URL-er; de originale lisenstekstene er uendret. Ingen krav om kommersiell Firely-produktlisens ble identifisert for disse konkrete SDK-pakkene. Andre Firely-produkter inngår ikke i denne vurderingen.
 
 Copyright-år i `.nuspec` og i selve lisensfilen kan være ulike, for eksempel for Metrics og Newtonsoft.Json. Ingen årstall eller navn er «rettet» til prosjektets navn. Microsofts brede tredjepartsmerknader er beholdt som levert; dette er ikke en påstand om at alle omtalte biblioteker følger appen.
 
@@ -88,6 +88,6 @@ CI kjører kontrollen etter restore og etter publish, i tillegg til regresjoner 
 
 ## Utført verifikasjon
 
-Lokal lisenskontroll og kontroll av publiserte dokumenter bestod for alle 11 NuGet-pakker. Seks regresjoner av selve kontrollen bestod. Release-bygg hadde ingen advarsler eller feil; 44 C#-tester, 24 generiske HTTP-kontroller og 24 DHG-kontroller mot lokal testdobbel bestod. Nettlesertestene bestod på desktop og mobil uten JavaScript-feil. CI-filen er kontrollert med actionlint 1.7.12. Lisensarbeidet brukte ingen eksterne FHIR-kall.
+Ved gjennomgangen 7. desember 2026 bestod lokal lisenskontroll og kontroll av publiserte dokumenter for alle 11 NuGet-pakker. Seks regresjoner av selve kontrollen bestod. Release-bygg hadde ingen advarsler eller feil; 44 C#-tester, 24 generiske HTTP-kontroller og 24 DHG-kontroller mot lokal testdobbel bestod. Nettlesertestene bestod på desktop og mobil uten JavaScript-feil. CI-filen er kontrollert med actionlint 1.7.12. Lisensarbeidet brukte ingen eksterne FHIR-kall.
 
 Den eksisterende MIT-lisensen er uendret. `verification/RESULTATER.md` i kildekoderepoet inneholder kontrollene og avgrensningene; den filen er ikke en del av appens publiserte lisenspakke.
